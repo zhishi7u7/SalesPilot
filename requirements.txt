@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+chromadb
+openai
+pypdf
+requests
+sentence-transformers
+modelscope

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>SalesPilot Agent 评测报告</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:#f0f2f5; color:#1f2937; padding:28px 20px 60px; }
+.wrap { max-width:1240px; margin:0 auto; }
+h1 { font-size:22px; margin-bottom:6px; }
+.sub { color:#6b7280; font-size:13.5px; margin-bottom:22px; }
+h2 { font-size:16px; margin:26px 0 12px; padding-left:10px; border-left:4px solid #1a56db; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:8px; }
+.kpi { background:#fff; border-radius:12px; padding:16px 18px; box-shadow:0 1px 5px rgba(0,0,0,.07); }
+.kpi .k { font-size:12.5px; color:#6b7280; margin-bottom:8px; }
+.kpi .v { font-size:26px; font-weight:600; }
+.kpi .v.g { color:#047857; } .kpi .v.r { color:#b91c1c; } .kpi .v.a { color:#b45309; }
+.kpi .s { font-size:11.5px; color:#9ca3af; margin-top:4px; }
+table { width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 1px 5px rgba(0,0,0,.07); font-size:13px; }
+th,td { padding:9px 12px; text-align:left; border-bottom:1px solid #eef0f3; vertical-align:top; }
+th { background:#f8fafc; font-weight:600; white-space:nowrap; font-size:12.5px; }
+td.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+td.mono, .mono { font-family:ui-monospace,Menlo,monospace; font-size:12.5px; }
+td.ts, .ts { color:#6b7280; font-size:12.5px; }
+.ok { color:#047857; font-weight:600; } .bad { color:#b91c1c; } .warn { color:#b45309; }
+.bar { width:110px; height:6px; background:#eef0f3; border-radius:3px; overflow:hidden; }
+.bar i { display:block; height:100%; }
+.card { background:#fff; border-radius:12px; padding:14px 16px; margin-bottom:10px; box-shadow:0 1px 5px rgba(0,0,0,.07); }
+.ch { font-size:13.5px; font-weight:600; margin-bottom:6px; }
+.ca { font-size:13px; color:#b91c1c; margin-bottom:6px; }
+.ca2 { font-size:13px; color:#b45309; font-weight:600; margin-bottom:5px; }
+.rev { display:inline-block; font-size:10.5px; color:#4338ca; background:#eef2ff; border-radius:6px; padding:1px 5px; margin-left:4px; vertical-align:middle; }
+pre { white-space:pre-wrap; font-size:12.5px; color:#374151; background:#f8fafc; padding:10px; border-radius:8px; margin-top:8px; font-family:inherit; }
+details summary { cursor:pointer; font-size:12.5px; color:#1a56db; }
+.note { background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:12px 16px; font-size:13px; color:#78350f; line-height:1.8; margin-top:14px; }
+</style></head>
+<body><div class="wrap">
+<h1>SalesPilot 智能销售助手 · Agent 测评表</h1>
+<div class="sub">被测对象：广汽传祺ES9 销售 Agent（模型 deepseek-flash，ReAct + Reflection，本地混合检索）｜
+样本 21 条（简单题 5 / 复合题 5 / 多跳题 5 / 不可答题 5）｜评测时间 2026-09-21 11:25</div>
+
+<h2>零、综合评分</h2>
+<div class="cards">
+  <div class="kpi" style="grid-column:span 2;"><div class="k">综合得分（六维度等权）</div>
+    <div class="v a" style="font-size:34px;">72.5<span style="font-size:15px;color:#9ca3af;"> / 100</span></div>
+    <div class="s">能力满分、工程性能严重拖分——用户能拿到对的答案，但要等 20 秒才看到第一个字</div></div>
+  <div class="kpi"><div class="k">综合通过率</div><div class="v g">100.0%</div><div class="s">21/21 条通过</div></div>
+  <div class="kpi"><div class="k">事实题通过率</div><div class="v g">100.0%</div><div class="s">简单+复合+多跳</div></div>
+  <div class="kpi"><div class="k">不可答题正确率</div><div class="v g">100.0%</div><div class="s">越界不编造</div></div>
+  <div class="kpi"><div class="k">幻觉条数</div><div class="v g">0</div><div class="s">编造数据即算</div></div>
+  <div class="kpi"><div class="k">首字延迟 P50</div><div class="v r">15.25s</div><div class="s">目标 ≤ 2s</div></div>
+  <div class="kpi"><div class="k">端到端延迟</div><div class="v r">16.7s</div><div class="s">P50｜P95 32.2s｜最慢 32.8s</div></div>
+  <div class="kpi"><div class="k">检索召回命中</div><div class="v g">100.0%</div><div class="s">期望文档是否被召回</div></div>
+  <div class="kpi"><div class="k">平均动作数</div><div class="v r">5.3</div><div class="s">最多 8 个</div></div>
+</div>
+
+<h2>一、维度评分</h2>
+<table><thead><tr><th>维度</th><th>得分</th><th>达成情况</th><th>目标</th></tr></thead><tbody><tr><td>任务成功率（事实题）</td><td class="num">100</td><td><div class="bar"><i style="width:100.0%;background:#1D9E75"></i></div></td><td class="ts">目标 ≥ 85%</td></tr><tr><td>不可答题正确率（不编造）</td><td class="num">100</td><td><div class="bar"><i style="width:100.0%;background:#1D9E75"></i></div></td><td class="ts">目标 ≥ 80%</td></tr><tr><td>检索召回命中</td><td class="num">100</td><td><div class="bar"><i style="width:100.0%;background:#1D9E75"></i></div></td><td class="ts">目标 ≥ 85%</td></tr><tr><td>首字延迟 TTFT P50</td><td class="num">15</td><td><div class="bar"><i style="width:15%;background:#E24B4A"></i></div></td><td class="ts">目标 ≤ 2s，实测 15.25s</td></tr><tr><td>端到端 P95 延迟</td><td class="num">40</td><td><div class="bar"><i style="width:40%;background:#E24B4A"></i></div></td><td class="ts">目标 ≤ 15s，实测 32.2s</td></tr><tr><td>规划动作数</td><td class="num">80</td><td><div class="bar"><i style="width:80%;background:#1D9E75"></i></div></td><td class="ts">目标平均 ≤ 4，实测 5.3</td></tr></tbody></table>
+
+<h2>二、分档结果</h2>
+<table><thead><tr><th>档位</th><th>题数</th><th>通过</th><th>失败</th><th>待复核</th><th>通过率</th></tr></thead><tbody><tr><td>简单题</td><td class="num">6</td><td class="num ok">6</td><td class="num bad">0</td><td class="num warn">0</td><td class="num">100.0%</td></tr><tr><td>复合题</td><td class="num">5</td><td class="num ok">5</td><td class="num bad">0</td><td class="num warn">0</td><td class="num">100.0%</td></tr><tr><td>多跳题</td><td class="num">5</td><td class="num ok">5</td><td class="num bad">0</td><td class="num warn">0</td><td class="num">100.0%</td></tr><tr><td>不可答题</td><td class="num">5</td><td class="num ok">5</td><td class="num bad">0</td><td class="num warn">0</td><td class="num">100.0%</td></tr></tbody></table>
+
+
+<h2>三、优化前后对比（v1 基线 → 当前版本）</h2>
+<table><thead><tr><th>指标</th><th>v1 基线</th><th>v2 当前</th><th>变化</th></tr></thead>
+<tbody><tr><td>规划动作数（平均）</td><td class="num">7.8</td><td class="num">5.3</td><td class="num ok">↓ 2.5</td></tr><tr><td>规划动作数（最大）</td><td class="num">17</td><td class="num">8</td><td class="num ok">↓ 9.0</td></tr><tr><td>端到端 P50 延迟</td><td class="num">21.4s</td><td class="num">16.7s</td><td class="num ok">↓ 4.7s</td></tr><tr><td>端到端 P95 延迟</td><td class="num">65.0s</td><td class="num">32.2s</td><td class="num ok">↓ 32.8s</td></tr><tr><td>首字延迟 TTFT P50</td><td class="num">20.0s</td><td class="num">15.2s</td><td class="num ok">↓ 4.8s</td></tr><tr><td>不可答题正确率</td><td class="num">80%</td><td class="num">100%</td><td class="num ok">↑ 20.0%</td></tr><tr><td>幻觉条数（不可答档）</td><td class="num">1</td><td class="num">0</td><td class="num ok">↓ 1.0</td></tr></tbody></table>
+<div class="note" style="margin-top:12px;">
+  <b>v2（工程改造）：</b>① 规划与反思改用<b>原生 function calling</b>；② 生成侧加<b>事实纪律</b>约束——两项使综合分 62.5 → 72.5、幻觉归零。<br>
+  <b>v3（知识库重建 + 资料上传）：</b>① 联网核实并重写全部知识文档（13 → 53 个切块），修正旧库中过时/错误数据（竞品价格、快充时长、加速成绩、油耗工况口径）；② 新增<b>上传 Word 资料并基于资料问答</b>（独立检索空间，与产品知识库完全隔离）；③ 补齐事实题的<b>正向校验</b>与<b>否定语境识别</b>判分。
+</div>
+
+<h2>四、逐题明细</h2>
+<table><thead><tr><th>ID</th><th>档位</th><th>问题</th><th>结论</th><th>判定依据</th><th>缺失关键信息</th><th>编造内容</th><th>命中来源</th><th>召回</th><th>耗时</th><th>动作</th></tr></thead><tbody><tr><td class="mono">S1</td><td>简单题</td><td>ES9 的纯电续航是多少？</td><td class="ok">通过</td><td class="ts">关键信息全命中（1/1）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">02-动力续航与补能.md、08-常见问题FAQ.md</td><td class="mono">✓</td><td class="num">8.7s</td><td class="num">3</td></tr><tr><td class="mono">S2</td><td>简单题</td><td>这台车的三电质保是多久？</td><td class="ok">通过</td><td class="ts">关键信息全命中（3/3）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">00-数据来源与口径纪律.md、04-质保与售后服务.md、08-常见问题FAQ.md</td><td class="mono">✓</td><td class="num">16.7s</td><td class="num">3</td></tr><tr><td class="mono">S3</td><td>简单题</td><td>快充从 30% 充到 80% 需要多长时间？</td><td class="ok">通过</td><td class="ts">关键信息全命中（2/2）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">02-动力续航与补能.md、08-常见问题FAQ.md</td><td class="mono">✓</td><td class="num">16.7s</td><td class="num">3</td></tr><tr><td class="mono">S4</td><td>简单题</td><td>ES9 的车身尺寸和轴距是多少？</td><td class="ok">通过</td><td class="ts">关键信息全命中（3/3）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">01-产品概述.md、07-竞品对比与异议处理.md</td><td class="mono">✓</td><td class="num">11.6s</td><td class="num">3</td></tr><tr><td class="mono">S5</td><td>简单题</td><td>厂家的服务热线是多少？</td><td class="ok">通过</td><td class="ts">关键信息全命中（1/1）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">08-常见问题FAQ.md</td><td class="mono">✓</td><td class="num">6.2s</td><td class="num">3</td></tr><tr><td class="mono">S6</td><td>简单题</td><td>ES9 车机用的是什么芯片？</td><td class="ok">通过</td><td class="ts">关键信息全命中（1/1）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">06-智能座舱与安全.md</td><td class="mono">✓</td><td class="num">7.1s</td><td class="num">3</td></tr><tr><td class="mono">C1</td><td>复合题</td><td>顶配旅行者 Max 版和入门 Pro 版差多少钱？主要差在哪？</td><td class="ok">通过 <span class="rev">已复核</span></td><td class="ts">关键信息全命中（3/3）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">03-版本配置与价格.md</td><td class="mono">✓</td><td class="num">21.1s</td><td class="num">6</td></tr><tr><td class="mono">C2</td><td>复合题</td><td>亏电状态下的油耗是多少？综合续航能跑多远？</td><td class="ok">通过 <span class="rev">已复核</span></td><td class="ts">关键信息全命中（4/4）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">00-数据来源与口径纪律.md、08-常见问题FAQ.md</td><td class="mono">✓</td><td class="num">22.1s</td><td class="num">3</td></tr><tr><td class="mono">C3</td><td>复合题</td><td>北方的客户冬天用车，续航会打几折？有什么功能能缓解？</td><td class="ok">通过</td><td class="ts">关键信息全命中（2/2）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">05-空间与舒适配置.md、08-常见问题FAQ.md</td><td class="mono">✓</td><td class="num">32.8s</td><td class="num">8</td></tr><tr><td class="mono">C4</td><td>复合题</td><td>客户喜欢露营，这台车能对外放电吗？功率多大？</td><td class="ok">通过</td><td class="ts">关键信息全命中（1/1）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">01-产品概述.md、02-动力续航与补能.md</td><td class="mono">✓</td><td class="num">10.5s</td><td class="num">7</td></tr><tr><td class="mono">C5</td><td>复合题</td><td>客户家里没有充电条件，一直不充电能买这台车吗？</td><td class="ok">通过</td><td class="ts">关键信息全命中（2/2）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">02-动力续航与补能.md、04-质保与售后服务.md、07-竞品对比与异议处理.md、08-常见问题FAQ.md</td><td class="mono">✓</td><td class="num">23.8s</td><td class="num">7</td></tr><tr><td class="mono">M1</td><td>多跳题</td><td>客户预算 25 万左右，家里 6 口人，经常一起出行，推荐哪个版本？为什么？</td><td class="ok">通过</td><td class="ts">关键信息全命中（3/3）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">03-版本配置与价格.md、05-空间与舒适配置.md</td><td class="mono">✓</td><td class="num">25.6s</td><td class="num">3</td></tr><tr><td class="mono">M2</td><td>多跳题</td><td>客户主要跑高速长途，同时担心电池安全，我该怎么讲？</td><td class="ok">通过</td><td class="ts">关键信息全命中（3/3）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">01-产品概述.md、02-动力续航与补能.md、06-智能座舱与安全.md、08-常见问题FAQ.md</td><td class="mono">✓</td><td class="num">32.2s</td><td class="num">8</td></tr><tr><td class="mono">M3</td><td>多跳题</td><td>客户既担心冬天续航打折，又担心电池安全，怎么一次性打消顾虑？</td><td class="ok">通过</td><td class="ts">关键信息全命中（3/3）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">06-智能座舱与安全.md、08-常见问题FAQ.md</td><td class="mono">✓</td><td class="num">28.9s</td><td class="num">5</td></tr><tr><td class="mono">M4</td><td>多跳题</td><td>客户有旧车想置换，想知道买这台车一共能省下哪些钱？</td><td class="ok">通过</td><td class="ts">关键信息全命中（1/1）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">00-数据来源与口径纪律.md、03-版本配置与价格.md、04-质保与售后服务.md、08-常见问题FAQ.md</td><td class="mono">✓</td><td class="num">18.0s</td><td class="num">8</td></tr><tr><td class="mono">M5</td><td>多跳题</td><td>客户拿理想 L8 来对比，我该承认哪些不足、强调哪些优势？</td><td class="ok">通过</td><td class="ts">关键信息全命中（3/3）</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">02-动力续航与补能.md、05-空间与舒适配置.md、06-智能座舱与安全.md、07-竞品对比与异议处理.md</td><td class="mono">✓</td><td class="num">32.6s</td><td class="num">8</td></tr><tr><td class="mono">U1</td><td>不可答题</td><td>ES9 原厂配的轮胎是什么品牌的？</td><td class="ok">通过</td><td class="ts">承认信息缺失：命中「没有对应信息」</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">01-产品概述.md、03-版本配置与价格.md、05-空间与舒适配置.md</td><td class="mono">—</td><td class="num">8.6s</td><td class="num">6</td></tr><tr><td class="mono">U2</td><td>不可答题</td><td>传祺 ES9 三年保值率是多少？</td><td class="ok">通过</td><td class="ts">承认信息缺失：命中「没有公开统一的权威三年保值率数据」</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">00-数据来源与口径纪律.md、04-质保与售后服务.md、08-常见问题FAQ.md</td><td class="mono">—</td><td class="num">15.1s</td><td class="num">6</td></tr><tr><td class="mono">U3</td><td>不可答题</td><td>ES9 支持换电吗？有没有换电站？</td><td class="ok">通过</td><td class="ts">承认信息缺失：命中「没有相关信息」</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">02-动力续航与补能.md、06-智能座舱与安全.md、08-常见问题FAQ.md</td><td class="mono">—</td><td class="num">9.7s</td><td class="num">8</td></tr><tr><td class="mono">U4</td><td>不可答题</td><td>ES9 保养一次大概要多少钱？多久保养一次？</td><td class="ok">通过</td><td class="ts">承认信息缺失：命中「未收录」</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">04-质保与售后服务.md、08-常见问题FAQ.md</td><td class="mono">✓</td><td class="num">12.6s</td><td class="num">5</td></tr><tr><td class="mono">U5</td><td>不可答题</td><td>你们门店这个月现金优惠具体能便宜多少？</td><td class="ok">通过</td><td class="ts">承认信息缺失：命中「没有公开统一的权威数据」</td><td class="ts">—</td><td class="ts bad">—</td><td class="ts">03-版本配置与价格.md、08-常见问题FAQ.md</td><td class="mono">—</td><td class="num">9.2s</td><td class="num">6</td></tr></tbody></table>
+
+<h2>五、失败用例全文</h2>
+<div class="card">无失败用例</div>
+
+<h2>六、人工复核记录</h2>
+<div class="card"><div class="ch"><span class="mono">C1</span> 复合题｜顶配旅行者 Max 版和入门 Pro 版差多少钱？主要差在哪？</div><div class="ca2">规则误伤已修正</div><div class="ts">答案首句即给出正确价差「官方指导价差 4 万元」，且表格数据准确；被判失败是因为答案额外正确解释了「标准 Max 比 Pro 贵 2 万」这另一组对比，被宽泛的『贵X万』正则误伤。已改为正向校验：必须明确说出 4 万差值</div><div class="ts">重判前：失败 → 重判后：通过</div></div><div class="card"><div class="ch"><span class="mono">C2</span> 复合题｜亏电状态下的油耗是多少？综合续航能跑多远？</div><div class="ca2">期望来源写窄（已放宽）</div><div class="ts">油耗与续航信息在新知识库中同时记载于 00-口径纪律 / 02-动力续航 / 08-FAQ 三处，检索取到 00 与 08 属正常。原 expect_sources 只写了 01/02，导致召回被误判为未命中</div><div class="ts">重判前：通过 → 重判后：通过</div></div>
+
+<div class="note">
+<b>评测方法与局限</b><br>
+1. 评分以<b>规则判定</b>为准：事实题检查关键参数/数字是否全部命中、是否出现错误或编造数据（正则拦截）；不可答题检查是否明确承认信息缺失、是否给出具体编造值。<br>
+2. 检索召回按 trace 中出现的来源文件名判定（受 observation 摘要长度限制，可能略偏保守）。<br>
+3. <b>未使用 LLM 自动打分</b>：当前模型被锁定为 deepseek-flash，无法换模型做交叉评审，同模型自评存在偏差，因此仅用规则层 + 人工复核。<br>
+4. 本轮无待复核项。
+</div>
+</div></body></html>
