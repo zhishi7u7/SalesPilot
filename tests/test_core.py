@@ -15,7 +15,7 @@ from unittest import mock
 BASE = Path(__file__).resolve().parent.parent
 os.chdir(BASE)
 
-from app import config, guardrails, trace  # noqa: E402
+from app import config, guardrails, rag, trace  # noqa: E402
 from app.router import route  # noqa: E402
 from app.tools import profile as profile_tool  # noqa: E402
 from app.tools import quote  # noqa: E402
@@ -211,16 +211,28 @@ class ProfileTest(unittest.TestCase):
 
 class EvidenceTest(unittest.TestCase):
     def test_search_assigns_ids_and_dedupes(self):
-        store = EvidenceStore(max_total=6, max_chars=300)
-        items = store.search(["ES9 纯电续航是多少", "纯电续航 CLTC"])
-        self.assertTrue(items)
-        self.assertEqual(items[0]["evidence_id"], "S1")
-        ids = [x["evidence_id"] for x in store.all()]
-        self.assertEqual(len(ids), len(set(ids)))
-        self.assertTrue(all(x["source"].endswith(".md") for x in store.all()))
-        prompt = store.format_for_prompt()
-        self.assertIn("[S1]", prompt)
-        self.assertIn("来源：", prompt)
+        # 单元测试必须自包含：在临时 CHROMA_DIR 建索引，不依赖本机 data/chroma 是否存在。
+        old_chroma_dir, old_client = config.CHROMA_DIR, rag._chroma
+        with tempfile.TemporaryDirectory() as td:
+            config.CHROMA_DIR = str(Path(td) / "chroma")
+            rag._chroma = None
+            rag.reset_runtime()
+            try:
+                rag.build_index()
+                store = EvidenceStore(max_total=6, max_chars=300)
+                items = store.search(["ES9 纯电续航是多少", "纯电续航 CLTC"])
+                self.assertTrue(items)
+                self.assertEqual(items[0]["evidence_id"], "S1")
+                ids = [x["evidence_id"] for x in store.all()]
+                self.assertEqual(len(ids), len(set(ids)))
+                self.assertTrue(all(x["source"].endswith(".md") for x in store.all()))
+                prompt = store.format_for_prompt()
+                self.assertIn("[S1]", prompt)
+                self.assertIn("来源：", prompt)
+            finally:
+                config.CHROMA_DIR = old_chroma_dir
+                rag._chroma = old_client
+                rag.reset_runtime()
 
 
 class TraceTest(unittest.TestCase):
