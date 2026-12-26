@@ -5,6 +5,9 @@
 """
 from __future__ import annotations
 
+from app import packs
+
+
 import json
 import re
 import sqlite3
@@ -201,7 +204,8 @@ def extract_slots_rules(text: str) -> dict:
 
     # 竞品
     comps = []
-    for c in _COMPETITORS:
+    competitors = packs.profile_competitors() or _COMPETITORS
+    for c in competitors:
         if c in t:
             name = c.replace(" ", "")
             if name not in comps:

@@ -105,6 +105,13 @@ _bm25_index: BM25 | None = None
 _bm25_ids: list[str] = []
 
 
+def reset_runtime() -> None:
+    """清空进程内 BM25 缓存（切换车型包后调用；Chroma 集合名由 config.COLLECTION_NAME 决定）。"""
+    global _bm25_index, _bm25_ids
+    _bm25_index = None
+    _bm25_ids = []
+
+
 def get_collection():
     global _chroma
     if _chroma is None:

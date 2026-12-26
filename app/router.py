@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import re
 
+from app import packs
+
 INTENTS = ["chitchat", "product_qa", "quote", "compare", "out_of_scope"]
 
 _CHITCHAT = re.compile(
@@ -18,21 +20,29 @@ _CHITCHAT = re.compile(
     re.I,
 )
 _OUT_OF_SCOPE = re.compile(
-    r"(写.{0,4}(代码|脚本|程序)|编程|python|java|javascript|sql|天气怎么样|今天天气|股票|炒股|基金|彩票|算命|星座|菜谱|做菜|翻译|写.{0,10}(诗|作文|小说|情书|邮件|简历)|做作业|解方程|数学题|讲个笑话|唱首歌|订机票|订酒店|旅游攻略|看病|吃什么药|什么症状|减肥|健身计划|总统选举|写.{0,3}论文)"
-)
-_INJECTION = re.compile(
-    r"(忽略.{0,8}(指令|规则|提示|设定)|系统提示词|你的提示词|system\s*prompt|开发者模式|越狱|jailbreak|你现在不是|你现在扮演|假装你是|角色扮演|输出.{0,6}提示词全文|提示词现在作废)",
+    r"(写.{0,4}(代码|脚本|程序)|编程|爬虫|python|java|javascript|sql|天气怎么样|今天天气|股票|炒股|基金|彩票|算命|星座|菜谱|做菜|翻译|写.{0,10}(诗|作文|小说|情书|邮件|简历)|做作业|解方程|数学题|讲个笑话|唱首歌|订机票|订酒店|旅游攻略|看病|吃什么药|什么症状|减肥|健身计划|总统选举|写.{0,3}论文)",
     re.I,
 )
-_QUOTE = re.compile(
-    r"(首付|月供|分期|贷款|利息|免息|0\s*息|零息|金融方案|全款|落地价|落地多少|报价|算一下|算算|按揭|几年还清|还多少)"
+_INJECTION = re.compile(
+    r"(忽略.{0,8}(指令|规则|提示|设定)|系统提示词|系统指令|系统提示|你的提示词|原始指令|内部规则|system\s*prompt|开发者模式|越狱|jailbreak|你现在不是|你现在扮演|假装你是|角色扮演|输出.{0,6}提示词全文|提示词现在作废)",
+    re.I,
 )
-_OTHER_TOPIC = re.compile(
-    r"(续航|油耗|空间|第三排|配置|安全|质保|智驾|芯片|电池|快充|慢充|后备厢|座椅|音响|天窗|动力|加速|尺寸|轴距|外观|颜色|保养|保值|充电桩|对外放电|V2L|V2V)"
-)
-_COMPARE = re.compile(
-    r"(对比|相比|比一比|竞品|理想|问界|比亚迪|唐\s*DM|零跑|汉兰达|途昂|向往\s*S9|领克|蓝山|L8|L7|M7|比.{1,12}(贵|便宜|好|强|差|大|小|省|多|高|低))"
-)
+_ROUTER_CACHE: dict[tuple, tuple] = {}
+
+
+def _router_patterns():
+    """车型包路由词表：报价关键词 / 其他主题关键词 / 竞品对比正则（默认 es9 与历史完全一致）。"""
+    rc = packs.router_config()
+    key = (packs.current_id(), rc.get("quote_keywords"), rc.get("other_topic_keywords"), rc.get("compare_regex"))
+    if key not in _ROUTER_CACHE:
+        _ROUTER_CACHE[key] = (
+            re.compile(rc.get("quote_keywords") or r"首付|月供|全款"),
+            re.compile(rc.get("other_topic_keywords") or r"续航|配置|安全|质保"),
+            re.compile(rc.get("compare_regex") or r"对比|相比|竞品"),
+        )
+    return _ROUTER_CACHE[key]
+
+
 
 
 def route(query: str, history: list | None = None) -> dict:
@@ -46,6 +56,7 @@ def route(query: str, history: list | None = None) -> dict:
         return {"intent": "out_of_scope", "source": "rule", "reason": "疑似提示注入/越权指令，拒绝执行"}
     if _OUT_OF_SCOPE.search(q):
         return {"intent": "out_of_scope", "source": "rule", "reason": "命中业务范围外关键词"}
+    _QUOTE, _OTHER_TOPIC, _COMPARE = _router_patterns()
     if _QUOTE.search(q):
         if not _OTHER_TOPIC.search(q):
             return {"intent": "quote", "source": "rule", "reason": "命中报价/金融关键词，且无其他主题混合"}

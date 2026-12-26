@@ -20,6 +20,7 @@ data/uploads/
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 import uuid
@@ -29,7 +30,7 @@ from app import config
 from app.docparse import ParseError, parse_bytes
 from app.rag import ScopedRetriever, chunk_text, _pseudo_embedding, embed_texts, tokenize  # noqa: F401
 
-UPLOAD_DIR = Path(config.BASE_DIR) / "data" / "uploads"
+UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR") or (Path(config.DATA_DIR) / "uploads"))
 REGISTRY = UPLOAD_DIR / "registry.json"
 
 # doc_id -> ScopedRetriever 缓存（进程内复用，避免每次提问重建 BM25）
@@ -140,7 +141,8 @@ def _index_text(doc_id: str, display: str, text: str) -> int:
 
 
 def _write_meta(doc_id: str, display: str, text: str, chunks: int,
-                created_at: float | None = None, scope: str = DEFAULT_SCOPE) -> dict:
+                created_at: float | None = None, scope: str = DEFAULT_SCOPE,
+                uploaded_by: str = "", uploaded_by_name: str = "") -> dict:
     ts = created_at or time.time()
     meta = {
         "name": display,
@@ -150,6 +152,8 @@ def _write_meta(doc_id: str, display: str, text: str, chunks: int,
         "chunks": chunks,
         "created_at": ts,
         "created_text": time.strftime("%Y-%m-%d %H:%M", time.localtime(ts)),
+        "uploaded_by": uploaded_by or "",
+        "uploaded_by_name": uploaded_by_name or "",
     }
     reg = _load_registry()
     reg[doc_id] = meta
@@ -157,7 +161,8 @@ def _write_meta(doc_id: str, display: str, text: str, chunks: int,
     return meta
 
 
-def ingest(filename: str, data: bytes, scope: str = DEFAULT_SCOPE) -> dict:
+def ingest(filename: str, data: bytes, scope: str = DEFAULT_SCOPE,
+           uploaded_by: str = "", uploaded_by_name: str = "") -> dict:
     """解析并入库一个上传文件，返回资料集元信息。解析失败抛 ParseError。"""
     text = parse_bytes(filename, data)          # 失败会抛 ParseError，调用方转成 400
     doc_id = uuid.uuid4().hex[:12]
@@ -172,7 +177,8 @@ def ingest(filename: str, data: bytes, scope: str = DEFAULT_SCOPE) -> dict:
     (folder / "parsed.txt").write_text(text, encoding="utf-8")
 
     chunks = _index_text(doc_id, display, text)
-    _write_meta(doc_id, display, text, chunks, scope=scope)
+    _write_meta(doc_id, display, text, chunks, scope=scope,
+                uploaded_by=uploaded_by, uploaded_by_name=uploaded_by_name)
     return {"doc_id": doc_id, **_load_registry()[doc_id]}
 
 
@@ -191,7 +197,8 @@ def reindex_docset(doc_id: str) -> dict:
     chunks = _index_text(doc_id, meta["name"], text)
     # 保留原上传时间与归属，只刷新字数与切块数
     _write_meta(doc_id, meta["name"], text, chunks,
-                created_at=meta.get("created_at"), scope=meta["scope"])
+                created_at=meta.get("created_at"), scope=meta["scope"],
+                uploaded_by=meta.get("uploaded_by", ""), uploaded_by_name=meta.get("uploaded_by_name", ""))
     return {"doc_id": doc_id, **_load_registry()[doc_id]}
 
 

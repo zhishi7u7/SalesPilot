@@ -3,6 +3,8 @@ import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+# 数据目录：所有运行数据默认落在 DATA_DIR 下，集成测试用临时 DATA_DIR 隔离真实库
+DATA_DIR = Path(os.environ.get("DATA_DIR", str(BASE_DIR / "data")))
 
 
 def _load_env_file():
@@ -35,7 +37,7 @@ BRAND_NAME = os.environ.get("BRAND_NAME", "广汽传祺ES9")
 KNOWLEDGE_DIR = os.environ.get("KNOWLEDGE_DIR", str(BASE_DIR / "knowledge"))
 
 # ---------- 向量库 ----------
-CHROMA_DIR = os.environ.get("CHROMA_DIR", str(BASE_DIR / "data" / "chroma"))
+CHROMA_DIR = os.environ.get("CHROMA_DIR", str(DATA_DIR / "chroma"))
 COLLECTION_NAME = os.environ.get("COLLECTION_NAME", "sales_knowledge")
 WEB_CACHE_COLLECTION = os.environ.get("WEB_CACHE_COLLECTION", "web_search_cache")
 
@@ -56,7 +58,7 @@ CHUNK_SIZE = int(os.environ.get("CHUNK_SIZE", "500"))
 CHUNK_OVERLAP = int(os.environ.get("CHUNK_OVERLAP", "0"))
 
 # ---------- 会话持久化 ----------
-CONVERSATION_DB = os.environ.get("CONVERSATION_DB", str(BASE_DIR / "data" / "conversations.db"))
+CONVERSATION_DB = os.environ.get("CONVERSATION_DB", str(DATA_DIR / "conversations.db"))
 # 注入 prompt 的最近对话条数（条），越大越连贯但越费 token
 HISTORY_MESSAGES = int(os.environ.get("HISTORY_MESSAGES", "6"))
 
@@ -69,7 +71,7 @@ PORT = int(os.environ.get("PORT", "8000"))
 # 高风险答案是否启用 LLM 复核（规则层始终启用；设为 0 可关闭以省 token）
 GUARD_LLM_VERIFY = os.environ.get("GUARD_LLM_VERIFY", "1") not in ("0", "false", "False", "off", "")
 # 逐 span 轨迹库（与 conversations.db 分开，便于独立清理与统计）
-TRACE_DB = os.environ.get("TRACE_DB", str(BASE_DIR / "data" / "traces.db"))
+TRACE_DB = os.environ.get("TRACE_DB", str(DATA_DIR / "traces.db"))
 # 客户画像槽位笔记（SQLite 表存在 conversations.db 中）
 PROFILE_ENABLED = os.environ.get("PROFILE_ENABLED", "1") not in ("0", "false", "False", "off", "")
 # 历史压缩：超过 HISTORY_MESSAGES 的更早消息压成一段摘要（1 开 0 关）
@@ -79,8 +81,22 @@ HISTORY_COMPACT = os.environ.get("HISTORY_COMPACT", "1") not in ("0", "false", "
 # 默认开启登录；AUTH_ENABLED=0 时退化为单用户本地模式（不校验 Cookie，所有数据归 local 账号）
 AUTH_ENABLED = os.environ.get("AUTH_ENABLED", "1") not in ("0", "false", "False", "off", "")
 # 账号库单独存放（密码哈希 + 会话），与业务库分离，便于单独备份/清理
-AUTH_DB = os.environ.get("AUTH_DB", str(BASE_DIR / "data" / "auth.db"))
+AUTH_DB = os.environ.get("AUTH_DB", str(DATA_DIR / "auth.db"))
 # 登录会话有效期（天）；Cookie 为 HttpOnly + SameSite=Lax
 AUTH_SESSION_DAYS = int(os.environ.get("AUTH_SESSION_DAYS", "7"))
 # 仅在 HTTPS 部署时置 1（本地 http://127.0.0.1 保持 0，否则浏览器不回传 Cookie）
 AUTH_COOKIE_SECURE = os.environ.get("AUTH_COOKIE_SECURE", "0") not in ("0", "false", "False", "off", "")
+
+# ---------- 注册限流 ----------
+# 同一 IP 在窗口内最多注册尝试次数；超限返回 429 + Retry-After
+REGISTER_RATE_LIMIT = int(os.environ.get("REGISTER_RATE_LIMIT", "10"))
+REGISTER_RATE_WINDOW = int(os.environ.get("REGISTER_RATE_WINDOW", "3600"))
+
+
+# ---------- 车型包（多品牌泛化） ----------
+# SALES_PACK 选择 packs/<id>/pack.json；默认 es9 与历史版本完全兼容。
+SALES_PACK = os.environ.get("SALES_PACK", "es9")
+# 延迟导入避免循环：packs.activate 会把品牌/知识目录/集合名写回本模块
+from app import packs as _packs  # noqa: E402
+
+_packs.activate(SALES_PACK, env_overrides=(SALES_PACK == "es9"))

@@ -1,0 +1,161 @@
+{
+  "id": "es9",
+  "brand": "广汽传祺ES9",
+  "demo": false,
+  "official": true,
+  "description": "广汽传祺 ES9 默认车型包（沿用项目原有官方知识库 knowledge/ 与销售口径）",
+  "knowledge_dir": "knowledge",
+  "collection": "sales_knowledge",
+  "profile_competitors": [
+    "理想 L8",
+    "理想 L7",
+    "理想 L6",
+    "理想",
+    "问界 M7",
+    "问界 M9",
+    "问界",
+    "比亚迪唐",
+    "唐 DM-i",
+    "唐DM-i",
+    "零跑 C16",
+    "零跑",
+    "汉兰达",
+    "途昂",
+    "向往 S9",
+    "向往S9"
+  ],
+  "prompt": {
+    "autopilot_clause": "ES9 是 L2 级辅助驾驶，不得说成自动驾驶/城市领航",
+    "price_policy": "只讲官方指导价与当期官方活动权益；终端成交价、库存车优惠一律不报数字，统一话术\"到店核算\"",
+    "condition_policy": "续航/油耗数字必须带 CLTC 或 WLTC 前缀（如 CLTC 纯电续航 143km），不能裸说数字"
+  },
+  "router": {
+    "quote_keywords": "首付|月供|分期|贷款|利息|免息|0\\s*息|零息|金融方案|全款|落地价|落地多少|报价|算一下|算算|按揭|几年还清|还多少",
+    "other_topic_keywords": "续航|油耗|空间|第三排|配置|安全|质保|智驾|芯片|电池|快充|慢充|后备厢|座椅|音响|天窗|动力|加速|尺寸|轴距|外观|颜色|保养|保值|充电桩|对外放电|V2L|V2V",
+    "compare_regex": "对比|相比|比一比|竞品|理想|问界|比亚迪|唐\\s*DM|零跑|汉兰达|途昂|向往\\s*S9|领克|蓝山|L8|L7|M7|比.{1,12}(贵|便宜|好|强|差|大|小|省|多|高|低)"
+  },
+  "quote": {
+    "versions": {
+      "2.0T 143km Pro": {
+        "price_wan": 22.98,
+        "seats": 7,
+        "layout": "2+3+2",
+        "style": "龙鳞翼"
+      },
+      "2.0T 143km Max": {
+        "price_wan": 24.98,
+        "seats": 7,
+        "layout": "2+3+2",
+        "style": "龙鳞翼"
+      },
+      "旅行者 2.0T 143km Pro": {
+        "price_wan": 25.98,
+        "seats": 6,
+        "layout": "2+2+2",
+        "style": "旅行者"
+      },
+      "旅行者 2.0T 143km Max": {
+        "price_wan": 26.98,
+        "seats": 6,
+        "layout": "2+2+2",
+        "style": "旅行者"
+      }
+    },
+    "version_aliases": {
+      "旅行者": "旅行者 2.0T 143km Pro",
+      "六座": "旅行者 2.0T 143km Pro",
+      "6座": "旅行者 2.0T 143km Pro",
+      "pro": "2.0T 143km Pro",
+      "max": "2.0T 143km Max"
+    },
+    "payment_types": [
+      "全款",
+      "5成首付2年0息",
+      "0首付低利率"
+    ],
+    "trade_in_range_wan": [
+      1.5,
+      2.0
+    ],
+    "guide_item": "官方指导价",
+    "full_payment_note": "以上为官方指导价口径；保险、上牌等落地费用以当地实际为准。",
+    "half_down": {
+      "label": "5 成首付 · 2 年 0 月供 0 利息",
+      "down_ratio": 0.5,
+      "months": 24,
+      "down_label": "首付（50%）",
+      "monthly_label": "月供（24 期）",
+      "payment_display": "5 成首付 · 2 年 0 月供 0 利息",
+      "total_item": "车价合计（按指导价）",
+      "down_item": "首付（50%）",
+      "loan_item": "贷款本金",
+      "monthly_item": "月供（24 期）",
+      "interest_item": "总利息",
+      "interest_value": "0 元",
+      "note": "5 成首付 2 年 0 月供 0 利息为官方活动期方案，以当期金融政策为准；是否可叠加置换补贴以当期活动为准。"
+    },
+    "zero_down": {
+      "label": "0 首付低利率方案",
+      "down_value": "0 元",
+      "notes": [
+        "资料未提供 0 首付低利率方案的具体利率与期数，不给出月供数字；具体利率、期数与月供以当期金融政策及到店核算为准。"
+      ]
+    },
+    "trade_in_yes": "全品牌置换补贴 1.5 万–2 万元现金（不同时期/地区不同），以当期活动为准",
+    "trade_in_no": "不涉及旧车置换",
+    "trade_in_unknown": "未说明是否置换；如名下有旧车，可确认是否符合置换补贴（官方活动期全品牌 1.5 万–2 万元，以当期为准）",
+    "general_notes": [
+      "终端成交价、库存车优惠一律不报具体数字，统一引导到店核算。"
+    ],
+    "city_note": "城市：{city}；具体权益按您所在城市当期政策核算。",
+    "source": "knowledge/03-版本配置与价格.md",
+    "doc_name": "03-版本配置与价格.md"
+  },
+  "guardrails": {
+    "prohibited": {
+      "absolute_safety": "绝对安全|100\\s*%\\s*安全|百分之百安全|零风险|永不自燃|绝不会自燃|绝对不会出问题|绝对可靠",
+      "autopilot_claim": "自动驾驶|无人驾驶|L3\\s*级|L4\\s*级|城市领航|城市\\s*NOA|高阶智驾",
+      "approval_guarantee": "(保证|承诺|确保|肯定|一定).{0,8}(审批|贷款|放款|通过|批下来|能批)|(审批必过|贷款必过|百分百通过|100\\s*%\\s*通过)",
+      "lowest_price": "全国最低|全城最低|全网最低|最低价|价格最低|保价回购|保值回购",
+      "lifetime_without_condition": "终身质保",
+      "self_driving_brand": "(ES9|本车|这台车|这款车).{0,12}(搭载|配备|支持|拥有).{0,8}(华为乾崑|乾崑\\s*ADS|ADS\\s*4\\.0|鸿蒙座舱)"
+    },
+    "autopilot_exempt_tokens": [
+      "向往"
+    ],
+    "autopilot_exempt_models": [
+      "向往 S9",
+      "向往S9"
+    ],
+    "autopilot_allowed_level": "L2",
+    "lifetime_condition_tokens": [
+      "首任",
+      "非营运",
+      "三电",
+      "前提",
+      "条件"
+    ],
+    "lifetime_topic_tokens": [
+      "关于",
+      "说法",
+      "修正",
+      "澄清",
+      "准确",
+      "说明"
+    ],
+    "condition_exempt_models": [
+      "向往 S9",
+      "向往S9"
+    ],
+    "price_negation_tokens": [
+      "无法确认",
+      "没有相关信息",
+      "不能确认",
+      "不承诺",
+      "不报具体",
+      "不报",
+      "不得",
+      "不要"
+    ]
+  }
+}

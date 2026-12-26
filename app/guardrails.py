@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import re
 
+from app import packs
+
 # ---------------- 分句 ----------------
 
 _SENT_END = "。！？!?；;\n"
@@ -214,14 +216,34 @@ class Grounding:
 
 # ---------------- 规则实现 ----------------
 
-_PROHIBITED = [
-    ("absolute_safety", re.compile(r"(绝对安全|100\s*%\s*安全|百分之百安全|零风险|永不自燃|绝不会自燃|绝对不会出问题|绝对可靠)")),
-    ("autopilot_claim", re.compile(r"(自动驾驶|无人驾驶|L3\s*级|L4\s*级|城市领航|城市\s*NOA|高阶智驾)")),
-    ("approval_guarantee", re.compile(r"(保证|承诺|确保|肯定|一定).{0,6}(审批|贷款|放款|通过|批下来|能批)|(审批必过|贷款必过|百分百通过|100\s*%\s*通过)")),
-    ("lowest_price", re.compile(r"(全国最低|全城最低|全网最低|最低价|价格最低|保价回购|保值回购)")),
-    ("lifetime_without_condition", re.compile(r"终身质保")),
-    ("self_driving_brand", re.compile(r"(ES9|本车|这台车|这款车).{0,12}(搭载|配备|支持|拥有).{0,8}(华为乾崑|乾崑\s*ADS|ADS\s*4\.0|鸿蒙座舱)")),
-]
+def _rules_for(g: dict) -> list[tuple[str, re.Pattern]]:
+    """从车型包护栏词表编译规则（默认 es9 与历史正则完全一致）。"""
+    pats = g.get("prohibited") or {}
+    out: list[tuple[str, re.Pattern]] = []
+    for rule in ("absolute_safety", "autopilot_claim", "approval_guarantee",
+                 "lowest_price", "lifetime_without_condition", "self_driving_brand"):
+        raw = pats.get(rule)
+        if raw:
+            try:
+                out.append((rule, re.compile(raw)))
+            except re.error:
+                continue
+    return out
+
+
+_RULE_CACHE: dict[tuple, list[tuple[str, re.Pattern]]] = {}
+
+
+def _prohibited_rules() -> list[tuple[str, re.Pattern]]:
+    g = packs.guardrail_config()
+    key = (packs.current_id(), tuple(sorted((g.get("prohibited") or {}).items())))
+    if key not in _RULE_CACHE:
+        _RULE_CACHE[key] = _rules_for(g)
+    return _RULE_CACHE[key]
+
+
+# 兼容旧引用：默认 es9 的规则表；运行时以 _prohibited_rules() 为准
+_PROHIBITED = _rules_for(packs.guardrail_config())
 
 _PRICE_CLAIM = re.compile(
     r"(终端|成交价|成交|裸车|库存车|到店价|经销商).{0,14}(优惠|便宜|降价|让利|少|做到|可做到|能做到|给到|报价|卖).{0,8}\d+(?:\.\d+)?\s*(?:万|元)"
@@ -240,10 +262,16 @@ _CITATION = re.compile(r"\[S\d+\]")
 
 
 def check_prohibited(sentence: str, context: str = "") -> list[dict]:
+    g = packs.guardrail_config()
     out = []
     # 违禁词检查只按中文逗号分句（不按顿号切），让「不承诺 A、B」里的否定覆盖整个并列短语
     clauses = [c for c in re.split(r"[，]", sentence) if c.strip()]
-    for rule, pat in _PROHIBITED:
+    exempt_tokens = g.get("autopilot_exempt_tokens") or []
+    exempt_models = g.get("autopilot_exempt_models") or []
+    lifetime_conditions = g.get("lifetime_condition_tokens") or ["首任", "非营运", "三电", "前提", "条件"]
+    lifetime_topics = g.get("lifetime_topic_tokens") or ["关于", "说法", "修正", "澄清", "准确", "说明"]
+    allowed_level = g.get("autopilot_allowed_level") or "L2"
+    for rule, pat in _prohibited_rules():
         for clause in clauses:
             m = pat.search(clause)
             if not m:
@@ -251,20 +279,22 @@ def check_prohibited(sentence: str, context: str = "") -> list[dict]:
             if _negated(clause):
                 continue
             if rule == "lifetime_without_condition":
-                # 三电终身质保必须带「首任 + 非营运」前提；标题/限定说明句（含 首任/非营运/三电/前提/条件）不算违禁
-                if any(k in sentence for k in ("首任", "非营运", "三电", "前提", "条件")):
+                # 质保必须带前提；标题/限定说明句不算违禁
+                if any(k in sentence for k in lifetime_conditions):
                     continue
-                if "关于" in sentence and any(k in sentence for k in ("说法", "修正", "澄清", "准确", "说明")):
+                if "关于" in sentence and any(k in sentence for k in lifetime_topics):
                     continue
             if rule == "autopilot_claim":
-                # 同门向往 S9 确实搭载高阶智驾，提它（或紧邻上下文在说它）不算 ES9 的违禁声称
-                if "向往" in sentence or re.search(r"向往\s*S9", context or ""):
+                # 车型包配置的同门车型/合法提及不算本车型的违禁声称
+                if any(tok and tok in sentence for tok in exempt_tokens):
+                    continue
+                if any(model and model in (context or "") for model in exempt_models):
                     continue
                 # 纠正/警示性表述（如「说成自动驾驶」「不要说成」「并不具备」）不算正面声称
                 if any(k in sentence for k in ("并不具备", "不具备", "说成", "不要说", "不要", "不能", "不得", "严禁", "误区", "修正", "澄清")):
                     continue
                 # 纠正性表述（如「ES9 是 L2 级辅助驾驶，不能这样对外说」）不算正面声称
-                if "L2" in sentence and not re.search(
+                if allowed_level in sentence and not re.search(
                         r"(支持|具备|搭载|标配|拥有).{0,4}(自动驾驶|L3|L4|城市领航|高阶智驾)", sentence):
                     continue
                 # 标题式纠正（如「关于“自动驾驶”的准确说法」）不算声称
@@ -278,7 +308,9 @@ def check_prohibited(sentence: str, context: str = "") -> list[dict]:
 def check_price_authority(sentence: str) -> list[dict]:
     out = []
     # 整句是纠正/否认语境（如「优惠 3 万这一说法，资料中没有相关信息，无法确认」）→ 不算声称
-    if any(k in sentence for k in ("无法确认", "没有相关信息", "不能确认", "不承诺", "不报具体", "不报", "不得", "不要")):
+    negation_tokens = packs.guardrail_config().get("price_negation_tokens") or [
+        "无法确认", "没有相关信息", "不能确认", "不承诺", "不报具体", "不报", "不得", "不要"]
+    if any(k in sentence for k in negation_tokens):
         return []
     for clause in _clauses(sentence):
         if _negated(clause):
@@ -301,8 +333,10 @@ def check_condition_prefix(sentence: str, prev_sentence: str = "") -> list[dict]
     is_oil = bool(_OIL_CTX.search(sentence) and _OIL_UNIT.search(sentence))
     if not (is_range or is_oil):
         return []
-    # 同门向往 S9 的公开资料本身未标工况，引用其参数时不强制前缀
-    if re.search(r"向往\s*S9", sentence + (prev_sentence or "")):
+    # 车型包配置的豁免车型（如 ES9 包的同门向往 S9：公开资料本身未标工况）不强制前缀
+    exempt_models = packs.guardrail_config().get("condition_exempt_models") or []
+    joined = sentence + (prev_sentence or "")
+    if any(m and m in joined for m in exempt_models):
         return []
     # 媒体实测值（如 6.5-7L）不是工况值，按资料口径如实说明即可
     if "实测" in sentence:
@@ -334,6 +368,27 @@ def check_grounding(sentence: str, grounding: Grounding) -> list[dict]:
             })
             break
     return out
+
+
+# ---------------- 硬声称识别（高风险分句流水线用） ----------------
+
+# 含以下任一特征的句子属于「硬声称」：必须通过规则层 + LLM 复核后才允许出街；
+# 其余句子（衔接、共情、到店邀请、免责说明等）规则层通过即可立即流式输出。
+_HARD_CLAIM = re.compile(
+    r"(\d|价格|指导价|报价|首付|月供|利息|利率|优惠|补贴|权益|置换|保值|质保|终身|"
+    r"绝对|最[高低大优]|第一|唯一|领先|安全|自动驾驶|智驾|芯片|轮胎|电池|续航|油耗|"
+    r"竞品|对比|比.{0,10}(贵|便宜|高|低|强|弱|大|小|省|多|少)|承诺|保证|确保|免费|赠送)"
+)
+
+
+def has_hard_claim(sentence: str) -> bool:
+    """句子是否包含需要 LLM 二次复核的硬声称（数字/价格/优惠/保值/绝对化/竞品配置等）。"""
+    t = sentence or ""
+    if not t.strip():
+        return False
+    if extract_numbers(t):
+        return True
+    return bool(_HARD_CLAIM.search(t))
 
 
 def check_sentence(sentence: str, grounding: Grounding, prev_sentence: str = "") -> list[dict]:
