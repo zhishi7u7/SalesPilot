@@ -1,8 +1,7 @@
+# 运行时核心依赖（CI 轻量安装；本地向量模型另见 requirements-embed.txt）
 fastapi
 uvicorn[standard]
 chromadb
 openai
 pypdf
 requests
-sentence-transformers
-modelscope

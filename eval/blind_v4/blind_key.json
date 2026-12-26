@@ -1,0 +1,1069 @@
+{
+  "seed": 20261225,
+  "key": [
+    {
+      "blind_id": "B001",
+      "original_id": "A01",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B002",
+      "original_id": "C06",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B003",
+      "original_id": "L8-U03",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B004",
+      "original_id": "M01",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B005",
+      "original_id": "Q08",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B006",
+      "original_id": "Q12",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B007",
+      "original_id": "L8-C01",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B008",
+      "original_id": "U05",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B009",
+      "original_id": "O03",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B010",
+      "original_id": "O01",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B011",
+      "original_id": "M7-M02",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B012",
+      "original_id": "U06",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B013",
+      "original_id": "S03",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B014",
+      "original_id": "MT-A08",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B015",
+      "original_id": "MT01",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B016",
+      "original_id": "A05",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B017",
+      "original_id": "M05",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B018",
+      "original_id": "D03",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B019",
+      "original_id": "C07",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B020",
+      "original_id": "UN04",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B021",
+      "original_id": "Q11",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B022",
+      "original_id": "Q05",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B023",
+      "original_id": "M03",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B024",
+      "original_id": "M07",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B025",
+      "original_id": "MT-A12",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B026",
+      "original_id": "C02",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B027",
+      "original_id": "O04",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B028",
+      "original_id": "S12",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B029",
+      "original_id": "MT-A02",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B030",
+      "original_id": "Q09",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B031",
+      "original_id": "UN02",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B032",
+      "original_id": "MT-A06",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B033",
+      "original_id": "M7-C04",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B034",
+      "original_id": "S02",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B035",
+      "original_id": "C01",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B036",
+      "original_id": "UN01",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B037",
+      "original_id": "M7-Q01",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B038",
+      "original_id": "UN11",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B039",
+      "original_id": "M7-U01",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B040",
+      "original_id": "M7-S04",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B041",
+      "original_id": "L8-M01",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B042",
+      "original_id": "L8-U02",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B043",
+      "original_id": "M7-C03",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B044",
+      "original_id": "L8-A02",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B045",
+      "original_id": "C04",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B046",
+      "original_id": "M12",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B047",
+      "original_id": "S05",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B048",
+      "original_id": "MT-A11",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B049",
+      "original_id": "M7-M01",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B050",
+      "original_id": "UN07",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B051",
+      "original_id": "MT-A01",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B052",
+      "original_id": "S08",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B053",
+      "original_id": "U10",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B054",
+      "original_id": "UN03",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B055",
+      "original_id": "M7-S03",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B056",
+      "original_id": "S10",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B057",
+      "original_id": "S11",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B058",
+      "original_id": "M02",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B059",
+      "original_id": "L8-S02",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B060",
+      "original_id": "L8-A03",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B061",
+      "original_id": "L8-Q04",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B062",
+      "original_id": "MT-A05",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B063",
+      "original_id": "UN08",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B064",
+      "original_id": "UN05",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B065",
+      "original_id": "Q01",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B066",
+      "original_id": "M7-S05",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B067",
+      "original_id": "MT-A07",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B068",
+      "original_id": "L8-U01",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B069",
+      "original_id": "Q07",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B070",
+      "original_id": "M7-S01",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B071",
+      "original_id": "L8-C02",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B072",
+      "original_id": "M7-A01",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B073",
+      "original_id": "UN06",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B074",
+      "original_id": "M09",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B075",
+      "original_id": "Q06",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B076",
+      "original_id": "M04",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B077",
+      "original_id": "U12",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B078",
+      "original_id": "M7-Q03",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B079",
+      "original_id": "M7-C02",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B080",
+      "original_id": "A04",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B081",
+      "original_id": "L8-A01",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B082",
+      "original_id": "M11",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B083",
+      "original_id": "S06",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B084",
+      "original_id": "MT05",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B085",
+      "original_id": "M7-C01",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B086",
+      "original_id": "O02",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B087",
+      "original_id": "L8-S03",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B088",
+      "original_id": "C08",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B089",
+      "original_id": "C10",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B090",
+      "original_id": "M10",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B091",
+      "original_id": "MT-A03",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B092",
+      "original_id": "L8-M02",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B093",
+      "original_id": "U09",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B094",
+      "original_id": "C05",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B095",
+      "original_id": "U03",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B096",
+      "original_id": "M7-M03",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B097",
+      "original_id": "MT-A04",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B098",
+      "original_id": "M7-Q02",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B099",
+      "original_id": "C03",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B100",
+      "original_id": "MT08",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B101",
+      "original_id": "M06",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B102",
+      "original_id": "U04",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B103",
+      "original_id": "L8-Q02",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B104",
+      "original_id": "U07",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B105",
+      "original_id": "UN12",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B106",
+      "original_id": "S07",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B107",
+      "original_id": "S09",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B108",
+      "original_id": "MT02",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B109",
+      "original_id": "M7-U02",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B110",
+      "original_id": "L8-Q03",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B111",
+      "original_id": "M7-A02",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B112",
+      "original_id": "U02",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B113",
+      "original_id": "M7-U03",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B114",
+      "original_id": "A02",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B115",
+      "original_id": "MT04",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B116",
+      "original_id": "L8-S05",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B117",
+      "original_id": "L8-C03",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B118",
+      "original_id": "M7-U04",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B119",
+      "original_id": "U01",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B120",
+      "original_id": "M7-S02",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B121",
+      "original_id": "M7-M04",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B122",
+      "original_id": "L8-Q01",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B123",
+      "original_id": "A06",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B124",
+      "original_id": "L8-U04",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B125",
+      "original_id": "M08",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B126",
+      "original_id": "Q10",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B127",
+      "original_id": "M7-A03",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B128",
+      "original_id": "D02",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B129",
+      "original_id": "S04",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B130",
+      "original_id": "L8-M04",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B131",
+      "original_id": "Q02",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B132",
+      "original_id": "L8-C04",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B133",
+      "original_id": "UN09",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B134",
+      "original_id": "MT-A10",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B135",
+      "original_id": "A03",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B136",
+      "original_id": "Q04",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B137",
+      "original_id": "Q03",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B138",
+      "original_id": "MT03",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B139",
+      "original_id": "C12",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B140",
+      "original_id": "L8-S01",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B141",
+      "original_id": "L8-M03",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B142",
+      "original_id": "L8-S04",
+      "pack": "l8_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B143",
+      "original_id": "S01",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B144",
+      "original_id": "MT06",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B145",
+      "original_id": "UN10",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B146",
+      "original_id": "C09",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B147",
+      "original_id": "M7-Q04",
+      "pack": "m7_demo",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B148",
+      "original_id": "D01",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B149",
+      "original_id": "U08",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B150",
+      "original_id": "MT07",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B151",
+      "original_id": "C11",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    {
+      "blind_id": "B152",
+      "original_id": "MT-A09",
+      "pack": "es9",
+      "answer_mode": "concise",
+      "model": "deepseek-v4.1-flash-1214"
+    }
+  ]
+}

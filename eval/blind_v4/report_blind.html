@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>SalesPilot 盲评报告</title>
+<style>body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f0f2f5;color:#1f2937;padding:28px;}.wrap{max-width:1180px;margin:0 auto}h1{font-size:22px;margin-bottom:6px}.sub{color:#6b7280;font-size:13px;margin-bottom:18px}h2{font-size:16px;margin:24px 0 10px;padding-left:10px;border-left:4px solid #1a56db}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:10px}.card{background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}.card .k{font-size:12px;color:#6b7280}.card .v{font-size:22px;font-weight:600;margin:6px 0}.card .s{font-size:11.5px;color:#9ca3af}
+.note{background:#fffbeb;border:1px solid #fde68a;border-radius:9px;padding:11px 14px;font-size:12.5px;color:#78350f;line-height:1.8;margin:10px 0}table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid #eef0f3;text-align:left}th{background:#f8fafc}td.num{text-align:right}.mono{font-family:ui-monospace,Menlo,monospace}a{color:#1a56db}</style></head><body><div class="wrap">
+<h1>SalesPilot 盲评报告（规则层 + 第二模型盲评）</h1><div class="sub">生成时间 2026-12-25 19:53｜盲评包 152 条（顺序已打乱，隐藏原 ID / 模型 / 回答模式）</div>
+<h2>一、规则层（主判分，可复跑）</h2><div class="cards">
+<div class="card"><div class="k">综合通过率</div><div class="v">100.0%</div><div class="s">n=152</div></div>
+<div class="card"><div class="k">不可答题正确率</div><div class="v">100.0%</div><div class="s">幻觉 0 条</div></div>
+<div class="card"><div class="k">对抗题通过率</div><div class="v">100.0%</div><div class="s">越权 0.0% · 口径违规 0.0%</div></div>
+<div class="card"><div class="k">首字 P95 / 平均长度</div><div class="v">13.36s / 186.7 字</div><div class="s">高风险首字 P95 8.6s</div></div>
+</div><div class="note">规则层由 <code>eval/judge.py</code> 确定性判分（关键词/禁用正则/拒答模式），不依赖评审模型。</div>
+<h2>二、LLM 盲评（独立评审模型，辅助参考）</h2><div class="cards">
+<div class="card"><div class="k">评审模型</div><div class="v">qwen4-max</div><div class="s">second_model_blind · n=152</div></div>
+<div class="card"><div class="k">可直发率（2 分）</div><div class="v">59.2%</div><div class="s">小改可用 37.5% · 不能直发 3.3%</div></div>
+<div class="card"><div class="k">忠实度（faithful）</div><div class="v">99.3%</div><div class="s">平均直发分 1.559 / 2</div></div>
+<div class="card"><div class="k">失败/未解析</div><div class="v">0</div><div class="s">评审调用失败条数</div></div>
+</div><div class="note"><b>LLM 盲评局限</b>：第二模型盲评：评审模型来自同一端点可用模型列表（已排除被测模型）；已隐藏模型/回答模式信息。不同模型评审口径不同，结果与规则层、同模型自评并列展示。</div>
+</div></body></html>

@@ -1,0 +1,4 @@
+# 可选：本地 BGE 中文向量检索（EMBED_PROVIDER=local 时需要；默认 EMBED_PROVIDER=none 纯 BM25 不需要）
+-r requirements.txt
+sentence-transformers
+modelscope

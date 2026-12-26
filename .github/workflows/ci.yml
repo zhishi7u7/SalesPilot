@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run_llm_eval:
+        description: "是否运行需要 LLM secrets 的评测门禁"
+        type: boolean
+        default: false
+
+jobs:
+  backend:
+    name: 后端单测 + 临时实例集成测试
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: 安装轻量运行依赖（不装本地向量模型）
+        run: pip install -r requirements.txt
+      - name: 后端单元测试
+        env:
+          EMBED_PROVIDER: none
+          AUTH_ENABLED: "1"
+        run: python -m unittest tests.test_auth tests.test_core tests.test_answer_pipeline tests.test_packs -v
+      - name: 临时实例接口集成测试（临时 DATA_DIR + 临时端口）
+        env:
+          EMBED_PROVIDER: none
+        run: python -m unittest tests.test_integration -v
+
+  frontend:
+    name: 前端 jsdom 冒烟
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 安装 jsdom（仅测试期）
+        run: npm install --no-save jsdom
+      - name: 运行四组 jsdom 冒烟
+        env:
+          JSDOM_HOME: ${{ github.workspace }}/node_modules
+        run: |
+          node tests/ui_smoke.mjs
+          node tests/ui_smoke_auth.mjs
+          node tests/ui_smoke_docs.mjs
+          node tests/ui_smoke_rbac.mjs
+
+  llm-eval:
+    name: LLM 评测门禁（可选，手动触发 + secrets）
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_llm_eval == true }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 运行 ES9 全量评测门禁
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+          LLM_MODEL_LOCK: ${{ secrets.LLM_MODEL }}
+          EMBED_PROVIDER: none
+          GUARD_LLM_VERIFY: "1"
+        run: |
+          if [ -z "$LLM_API_KEY" ]; then echo "未配置 LLM_API_KEY，跳过可选评测门禁"; exit 0; fi
+          python eval/run_eval_v3.py --gate
