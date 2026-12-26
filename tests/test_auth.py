@@ -193,3 +193,184 @@ class IsolationTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RoleAdminSecurityTest(unittest.TestCase):
+    """工作流 1：角色、管理员操作、审计、改密、设备会话、禁用、注册限流、旧库迁移。"""
+
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self._old_auth = config.AUTH_DB
+        self._old_limit = auth.REGISTER_LIMITER
+        config.AUTH_DB = str(Path(self._td.name) / "auth.db")
+        auth.REGISTER_LIMITER = auth.RegisterLimiter(window=3600, max_attempts=10)
+        auth.init_db()
+        self.admin = auth.register("boss", "boss12345", "老板")
+        self.sales = auth.register("sales1", "sales12345", "销售一")
+        self.other = auth.register("sales2", "sales12345", "销售二")
+
+    def tearDown(self):
+        config.AUTH_DB = self._old_auth
+        auth.REGISTER_LIMITER = self._old_limit
+        self._td.cleanup()
+
+    def test_first_user_admin_and_role_changes(self):
+        self.assertEqual(self.admin["role"], "admin")
+        self.assertEqual(self.sales["role"], "sales")
+        self.assertEqual(auth.local_user()["role"], "admin")
+
+        # 最后一个管理员不能被降级
+        with self.assertRaises(auth.AuthError) as cm:
+            auth.set_role(self.admin["id"], "sales")
+        self.assertEqual(cm.exception.code, "last_admin")
+        self.assertEqual(cm.exception.status, 409)
+        # 非法角色
+        with self.assertRaises(auth.AuthError) as cm:
+            auth.set_role(self.sales["id"], "root")
+        self.assertEqual(cm.exception.code, "invalid_role")
+        # 提升第二人后可以降级第一人；随后第二人成为最后一个管理员
+        self.assertEqual(auth.set_role(self.sales["id"], "admin")["role"], "admin")
+        self.assertEqual(auth.set_role(self.admin["id"], "sales")["role"], "sales")
+        with self.assertRaises(auth.AuthError):
+            auth.set_role(self.sales["id"], "sales")
+        users = {u["id"]: u for u in auth.list_users()}
+        self.assertEqual(users[self.admin["id"]]["role"], "sales")
+        self.assertEqual(users[self.sales["id"]]["role"], "admin")
+
+    def test_sessions_list_revoke_and_change_password(self):
+        t1 = auth.create_session(self.admin["id"], "Mozilla/5.0 (Macintosh; Mac OS X) Chrome/120")["token"]
+        t2 = auth.create_session(self.admin["id"], "curl/8.0")["token"]
+        t3 = auth.create_session(self.admin["id"], "Mozilla/5.0 (iPhone) Safari/604")["token"]
+        other_t = auth.create_session(self.sales["id"], "curl/8.0")["token"]
+
+        sess = auth.list_sessions(self.admin["id"], t1)
+        self.assertEqual(len(sess), 3)
+        cur = [s for s in sess if s["current"]]
+        self.assertEqual(len(cur), 1)
+        self.assertIn("Chrome", cur[0]["device"])
+        self.assertTrue(all("token" not in s and "token_hash" not in s for s in sess))
+        # 不能吊销别人的会话
+        other_sid = sess[0]["id"]
+        self.assertFalse(auth.revoke_session_by_sid(self.sales["id"], other_sid))
+        # 吊销单个
+        self.assertTrue(auth.revoke_session_by_sid(self.admin["id"], other_sid))
+        self.assertIsNone(auth.get_user_by_token(t3 if other_sid == auth.list_sessions(self.admin["id"])[0]["id"] else t3))
+        self.assertIsNone(auth.get_user_by_token(t3))
+        # 改密：旧密码错误被拒
+        with self.assertRaises(auth.AuthError) as cm:
+            auth.change_password(self.admin["id"], "wrong", "newpass123", t1)
+        self.assertEqual(cm.exception.code, "bad_old_password")
+        res = auth.change_password(self.admin["id"], "boss12345", "newpass123", t1)
+        self.assertEqual(res["revoked_others"], 1)       # t2 被吊销，t1 保留
+        self.assertIsNotNone(auth.get_user_by_token(t1))
+        self.assertIsNone(auth.get_user_by_token(t2))
+        self.assertIsNotNone(auth.get_user_by_token(other_t))  # 不影响别人
+        self.assertIsNone(auth.authenticate("boss", "boss12345"))
+        self.assertIsNotNone(auth.authenticate("boss", "newpass123"))
+        # 新密码不能与旧相同
+        with self.assertRaises(auth.AuthError) as cm:
+            auth.change_password(self.admin["id"], "newpass123", "newpass123", t1)
+        self.assertEqual(cm.exception.code, "same_password")
+
+    def test_revoke_others_and_reset_password(self):
+        t1 = auth.create_session(self.admin["id"])["token"]
+        t2 = auth.create_session(self.admin["id"])["token"]
+        t3 = auth.create_session(self.admin["id"])["token"]
+        self.assertEqual(auth.revoke_other_sessions(self.admin["id"], t1), 2)
+        self.assertIsNotNone(auth.get_user_by_token(t1))
+        self.assertIsNone(auth.get_user_by_token(t2))
+        self.assertIsNone(auth.get_user_by_token(t3))
+
+        # 管理员重置密码：吊销目标全部会话、新密码可登录、旧密码失效
+        st = auth.create_session(self.sales["id"])["token"]
+        res = auth.reset_password(self.sales["id"], "reset12345")
+        self.assertEqual(res["revoked_sessions"], 1)
+        self.assertIsNone(auth.get_user_by_token(st))
+        self.assertIsNone(auth.authenticate("sales1", "sales12345"))
+        self.assertIsNotNone(auth.authenticate("sales1", "reset12345"))
+        with self.assertRaises(auth.AuthError) as cm:
+            auth.reset_password("u_missing", "reset12345")
+        self.assertEqual(cm.exception.status, 404)
+
+    def test_disable_blocks_login_and_invalidates_sessions(self):
+        st = auth.create_session(self.sales["id"])["token"]
+        u = auth.set_status(self.sales["id"], False)
+        self.assertTrue(u["disabled"])
+        self.assertEqual(u["revoked_sessions"], 1)
+        self.assertIsNone(auth.get_user_by_token(st))
+        with self.assertRaises(auth.AuthError) as cm:
+            auth.authenticate("sales1", "sales12345")
+        self.assertEqual(cm.exception.code, "account_disabled")
+        self.assertEqual(cm.exception.status, 403)
+        # 错误密码仍不暴露禁用状态
+        self.assertIsNone(auth.authenticate("sales1", "wrongpass"))
+        # 启用后可重新登录
+        auth.set_status(self.sales["id"], True)
+        self.assertIsNotNone(auth.authenticate("sales1", "sales12345"))
+        # 最后一个管理员不可禁用
+        with self.assertRaises(auth.AuthError) as cm:
+            auth.set_status(self.admin["id"], False)
+        self.assertEqual(cm.exception.code, "last_admin")
+
+    def test_register_rate_limiter(self):
+        lim = auth.RegisterLimiter(window=3600, max_attempts=3)
+        ip = "9.9.9.9"
+        self.assertEqual(lim.retry_after(ip), 0)
+        for _ in range(3):
+            lim.hit(ip)
+        self.assertGreater(lim.retry_after(ip), 0)
+        self.assertEqual(lim.retry_after("8.8.8.8"), 0)   # 其他 IP 不受影响
+        # 窗口过后恢复
+        self.assertEqual(lim.retry_after(ip, now=time.time() + 3601), 0)
+        # 服务端默认限流器读取配置
+        self.assertEqual(auth.REGISTER_LIMITER.max_attempts, 10)
+        self.assertEqual(auth.REGISTER_LIMITER.window, 3600.0)
+
+    def test_audit_log(self):
+        actor = {"id": self.admin["id"], "username": "boss"}
+        auth.log_audit(actor, "doc.delete", target="d1", detail={"name": "x.md"}, ip="127.0.0.1")
+        auth.log_audit(actor, "admin.user.disable", target=self.sales["id"], detail="disabled", ip="127.0.0.1")
+        got = auth.list_audit()
+        self.assertEqual(got["total"], 2)
+        first = got["items"][0]
+        self.assertEqual(first["action"], "admin.user.disable")
+        self.assertEqual(first["actor_name"], "boss")
+        self.assertEqual(first["ip"], "127.0.0.1")
+        self.assertIsInstance(first["created_at"], float)
+        self.assertEqual(auth.list_audit(action="doc.")["total"], 1)
+
+    def test_legacy_db_migration(self):
+        """旧库（无 role/disabled/sid）升级：最早注册用户成 admin，旧会话补 sid。"""
+        legacy = Path(self._td.name) / "legacy.db"
+        with sqlite3.connect(legacy) as conn:
+            conn.executescript("""
+            CREATE TABLE users (id TEXT PRIMARY KEY, username TEXT NOT NULL, username_lower TEXT NOT NULL UNIQUE,
+                display_name TEXT NOT NULL DEFAULT '', password_hash TEXT NOT NULL, created_at REAL NOT NULL, last_login_at REAL);
+            CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at REAL NOT NULL,
+                expires_at REAL NOT NULL, user_agent TEXT NOT NULL DEFAULT '');
+            """)
+            now = time.time()
+            ph = auth._hash_password("abc12345")
+            conn.execute("INSERT INTO users VALUES ('u_old2','old2','old2','旧二',?,?,NULL)", (ph, now + 10))
+            conn.execute("INSERT INTO users VALUES ('u_old1','old1','old1','旧一',?,?,NULL)", (ph, now))
+            conn.execute("INSERT INTO sessions VALUES (?,?,?,?,?)", (auth._token_hash("legacy-token"), "u_old1", now, now + 9999, "UA"))
+        old = config.AUTH_DB
+        config.AUTH_DB = str(legacy)
+        try:
+            auth.init_db()
+            auth.init_db()      # 幂等
+            users = {u["id"]: u for u in auth.list_users()}
+            self.assertEqual(users["u_old1"]["role"], "admin")
+            self.assertEqual(users["u_old2"]["role"], "sales")
+            me = auth.get_user_by_token("legacy-token")
+            self.assertEqual(me["id"], "u_old1")
+            self.assertEqual(me["role"], "admin")
+            self.assertEqual(len(auth.list_sessions("u_old1", "legacy-token")), 1)
+            self.assertTrue(auth.list_sessions("u_old1", "legacy-token")[0]["current"])
+            self.assertEqual(auth.list_sessions("u_old1", "legacy-token")[0]["id"] != "", True)
+        finally:
+            config.AUTH_DB = old
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -240,12 +240,12 @@
 
   .msg-actions { display: flex; gap: 6px; margin-top: 7px; opacity: 0; transition: opacity .15s; }
   .msg:hover .msg-actions { opacity: 1; }
-  .act {
+  .act, .act-plain {
     display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted);
     background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
     padding: 4px 9px; cursor: pointer; transition: .14s;
   }
-  .act:hover { color: var(--accent); border-color: var(--accent); }
+  .act:hover, .act-plain:hover { color: var(--accent); border-color: var(--accent); }
 
   .status { font-size: 12.5px; color: var(--muted); margin: 0 0 7px; display: flex; align-items: center; gap: 6px; }
   .agent-meta { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
@@ -607,6 +607,68 @@
     .auth-panel { padding: 22px 16px 32px; align-items: start; }
     .auth-card { padding: 24px 20px 20px; }
   }
+
+  /* ============ 工作流 1/2：账号安全、管理面板、回答模式、引用折叠 ============ */
+  .side-tools { margin: 0 12px 8px; display: flex; gap: 8px; }
+  .side-tool { flex: 1; border: 1px solid var(--line); background: var(--panel); color: var(--text-2); font-size: 12px; border-radius: 9px; padding: 7px 6px; cursor: pointer; transition: .15s; white-space: nowrap; }
+  .side-tool:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .side-tool[hidden] { display: none; }
+  .modal-scrim { position: fixed; inset: 0; background: rgba(15, 20, 30, .45); z-index: 80; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .modal-scrim[hidden] { display: none; }
+  .modal { width: min(880px, 100%); max-height: 88vh; overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 20px 22px; }
+  .modal.narrow { width: min(520px, 100%); }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .modal-head h2 { font-size: 17px; }
+  .modal-close { border: none; background: transparent; color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 8px; }
+  .modal-close:hover { color: var(--danger); background: var(--side-hover); }
+  .modal h3 { font-size: 14px; margin: 18px 0 8px; }
+  .modal h3:first-of-type { margin-top: 4px; }
+  .modal-msg { font-size: 12.5px; padding: 8px 10px; border-radius: 8px; margin: 8px 0; background: rgba(229, 72, 77, .09); color: var(--danger); }
+  .modal-msg.ok { background: rgba(18, 161, 80, .1); color: var(--ok); }
+  .modal-msg[hidden] { display: none; }
+  .modal-form { display: grid; gap: 9px; }
+  .modal-form label { display: grid; gap: 4px; font-size: 12.5px; color: var(--text-2); }
+  .modal-input { width: 100%; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); border-radius: 9px; padding: 8px 10px; font-size: 13.5px; outline: none; }
+  .modal-input:focus { border-color: var(--accent); box-shadow: var(--ring); }
+  .btn-primary-sm { border: none; background: var(--brand-grad); color: #fff; border-radius: 9px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
+  .btn-primary-sm:disabled { opacity: .6; cursor: not-allowed; }
+  .btn-ghost-sm { border: 1px solid var(--line); background: transparent; color: var(--text-2); border-radius: 8px; padding: 5px 9px; font-size: 12px; cursor: pointer; }
+  .btn-ghost-sm:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-ghost-sm.danger:hover { border-color: var(--danger); color: var(--danger); }
+  .btn-ghost-sm:disabled { opacity: .45; cursor: not-allowed; }
+  .sess-list { display: grid; gap: 8px; }
+  .sess-item { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-size: 12.5px; }
+  .sess-info { flex: 1; min-width: 0; }
+  .sess-device { font-weight: 600; }
+  .sess-meta { color: var(--muted); font-size: 11.5px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sess-cur { font-size: 11px; color: var(--ok); border: 1px solid var(--ok); border-radius: 99px; padding: 1px 7px; flex: 0 0 auto; }
+  .admin-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .admin-table th, .admin-table td { border-bottom: 1px solid var(--line-soft); padding: 7px 6px; text-align: left; vertical-align: middle; }
+  .admin-table th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .admin-table td.num { white-space: nowrap; color: var(--text-2); }
+  .admin-table select { border: 1px solid var(--line); background: var(--panel-2); color: var(--text); border-radius: 7px; padding: 4px 6px; font-size: 12px; }
+  .badge { display: inline-block; border-radius: 99px; padding: 1px 8px; font-size: 11.5px; border: 1px solid var(--line); }
+  .badge.admin { color: var(--accent); border-color: var(--accent); }
+  .badge.disabled { color: var(--danger); border-color: var(--danger); }
+  .badge.active { color: var(--ok); border-color: var(--ok); }
+  .admin-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .audit-list { display: grid; gap: 6px; font-size: 12.5px; }
+  .audit-item { border: 1px solid var(--line-soft); border-radius: 9px; padding: 7px 10px; background: var(--panel-2); }
+  .audit-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+  .audit-action { font-weight: 650; color: var(--accent); }
+  .audit-meta { color: var(--muted); font-size: 11.5px; }
+  .audit-detail { color: var(--text-2); font-size: 12px; margin-top: 3px; word-break: break-all; }
+  .answer-modes { display: inline-flex; gap: 2px; margin: 0 0 7px 4px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .answer-modes button { border: none; background: transparent; color: var(--muted); font-size: 12px; padding: 4px 11px; border-radius: 7px; cursor: pointer; }
+  .answer-modes button.active { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+  .bot .bubble sup.cite { color: var(--accent); font-size: 10.5px; font-weight: 600; margin: 0 1px; cursor: default; }
+  .cite-box { margin-top: 10px; border: 1px solid var(--trace-line); background: var(--trace-bg); border-radius: 9px; padding: 7px 10px; font-size: 12px; color: var(--text-2); }
+  .cite-box summary { cursor: pointer; color: var(--trace-fg); font-weight: 600; }
+  .cite-item { margin-top: 6px; line-height: 1.6; }
+  .cite-item b { color: var(--accent); margin-right: 4px; }
+  .cite-item .cite-src { color: var(--muted); }
+  .cite-item .cite-text { display: block; color: var(--text-2); white-space: pre-wrap; margin-top: 2px; }
+  .act-plain { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -721,6 +783,11 @@
     <div class="side-label">历史记录</div>
     <nav class="conv-list" id="convList"></nav>
 
+    <div class="side-tools" id="sideTools" hidden>
+      <button class="side-tool" id="btnSecurity" type="button" title="修改密码 / 登录设备管理">账号安全</button>
+      <button class="side-tool" id="btnAdmin" type="button" title="用户管理与操作日志" hidden>管理面板</button>
+    </div>
+
     <div class="side-user" id="userBox" hidden>
       <div class="su-avatar" id="suAvatar">U</div>
       <div class="su-info">
@@ -800,6 +867,11 @@
 
     <div class="composer-wrap">
       <div class="composer-inner">
+        <div class="answer-modes" id="answerModes" role="group" aria-label="回答模式">
+          <button type="button" data-mode="concise" class="active" title="结论先行，3-5 句，适合直接发客户">简短</button>
+          <button type="button" data-mode="script" title="可直接对客户说的口语话术">话术</button>
+          <button type="button" data-mode="detailed" title="带标题、表格、引用编号的详细版">详细</button>
+        </div>
         <div class="composer">
           <textarea id="query" rows="1" placeholder="输入销售场景问题，例如：ES9 的续航和电池安全怎么样？"></textarea>
           <button class="btn-send" id="send" title="发送"></button>
@@ -808,6 +880,47 @@
       </div>
     </div>
   </main>
+</div>
+
+
+<!-- ================= 账号安全弹窗（所有用户） ================= -->
+<div class="modal-scrim" id="securityModal" hidden>
+  <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="secTitle">
+    <div class="modal-head">
+      <h2 id="secTitle">账号安全</h2>
+      <button class="modal-close" id="secClose" type="button" title="关闭">×</button>
+    </div>
+    <div class="modal-msg" id="secMsg" role="alert" hidden></div>
+    <h3>修改密码</h3>
+    <form class="modal-form" id="pwdForm" autocomplete="off">
+      <label>当前密码<input class="modal-input" id="oldPwd" type="password" maxlength="72" autocomplete="current-password" required></label>
+      <label>新密码（6-72 位）<input class="modal-input" id="newPwd" type="password" maxlength="72" autocomplete="new-password" required></label>
+      <label>确认新密码<input class="modal-input" id="confirmPwd" type="password" maxlength="72" autocomplete="new-password" required></label>
+      <div><button class="btn-primary-sm" id="pwdSubmit" type="submit">保存新密码</button></div>
+      <div class="sess-meta">改密后其他设备会立即退出，当前设备保持登录。</div>
+    </form>
+    <h3>登录设备</h3>
+    <div class="sess-list" id="sessList"><div class="sess-meta">加载中…</div></div>
+    <div style="margin-top:10px"><button class="btn-ghost-sm danger" id="revokeOthers" type="button">退出其他全部设备</button></div>
+  </div>
+</div>
+
+<!-- ================= 管理员面板（仅 admin） ================= -->
+<div class="modal-scrim" id="adminModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+    <div class="modal-head">
+      <h2 id="adminTitle">管理面板</h2>
+      <button class="modal-close" id="adminClose" type="button" title="关闭">×</button>
+    </div>
+    <div class="modal-msg" id="adminMsg" role="alert" hidden></div>
+    <h3>用户管理</h3>
+    <div style="overflow:auto"><table class="admin-table">
+      <thead><tr><th>用户</th><th>角色</th><th>状态</th><th>创建 / 最后登录</th><th>会话</th><th>操作</th></tr></thead>
+      <tbody id="adminUsersBody"><tr><td colspan="6" class="sess-meta">加载中…</td></tr></tbody>
+    </table></div>
+    <h3 style="display:flex;align-items:center;justify-content:space-between">操作日志 <button class="btn-ghost-sm" id="auditRefresh" type="button">刷新</button></h3>
+    <div class="audit-list" id="auditList"><div class="sess-meta">加载中…</div></div>
+  </div>
 </div>
 
 <script>
@@ -882,6 +995,9 @@
   let workspaceEntered = false;
   let handling401 = false;
 
+  // 权限只用于前端显隐；接口层仍强制校验（普通销售调用管理接口返回 403）
+  function isAdminUser() { return !!(currentUser && currentUser.role === 'admin'); }
+
 /* ================= 资料库（上传资料 → 基于资料问答） ================= */
 let activeDocId = null;          // 当前生效的资料集；null = 用内置产品知识库
 let uploads = [];
@@ -953,6 +1069,7 @@ function buildGroup(scope, items, total, kw) {
   clear.textContent = '清空';
   clear.title = '清空' + meta.label;
   clear.onclick = (e) => { e.stopPropagation(); clearGroup(scope); };
+  if (!isAdminUser()) clear.hidden = true;      // 仅管理员可清空；接口层仍强制 403
   head.appendChild(name); head.appendChild(num); head.appendChild(note); head.appendChild(clear);
   box.appendChild(head);
 
@@ -1285,6 +1402,13 @@ function renderDocDetail() {
 
   $('#dwUse').textContent = (d.doc_id === activeDocId) ? '退出资料模式' : '切到资料模式';
   $('#dwScope').textContent = scopeOf(d) === 'temp' ? '转为长期保存' : '改为临时';
+  // 改名/重新入库/切换归属/删除仅管理员可见（普通销售仍可查看、上传、使用资料模式）
+  const canManage = isAdminUser();
+  ['#dwRename', '#dwReindex', '#dwScope', '#dwDelete'].forEach(sel => {
+    const el = $(sel); if (el) el.hidden = !canManage;
+  });
+  const dwActions = document.querySelector('.dw-actions');
+  if (dwActions) dwActions.classList.toggle('readonly', !canManage);
 
   $('#dwText').textContent = d.text + (d.text_truncated
     ? '\n\n…（全文共 ' + d.text_total + ' 字，这里只显示前 ' + d.text.length + ' 字）' : '');
@@ -1413,7 +1537,8 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     streaming: false,
     abort: null,
     brand: '智能销售助手',
-    brandName: 'SalesPilot'
+    brandName: 'SalesPilot',
+    answerMode: 'concise'
   };
 
   /* ---------------- 工具函数 ---------------- */
@@ -1684,6 +1809,7 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     });
     s.bubble.classList.remove('streaming');
     s.bubble.innerHTML = renderMarkdown(m.content);
+    addCitationBox(s.bubble, m.content, []);
     addActions(s.col, m.content);
     scrollBottom();
   }
@@ -1753,6 +1879,54 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     return body;
   }
 
+  // 纯文本转换：去掉 Markdown 标记、引用角标 [S#] 与末尾参考来源，便于直接粘贴到微信
+  function toPlainText(md) {
+    let t = String(md || '').replace(/\r/g, '');
+    t = t.replace(/\n*---\s*\n+参考来源：[\s\S]*$/, '');
+    t = t.replace(/```[a-zA-Z0-9_-]*\n?/g, '');
+    t = t.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
+    t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1（$2）');
+    t = t.replace(/\[(S\d+)\]/g, '');
+    t = t.split('\n').map(line => {
+      const s = line.trim();
+      if (/^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/.test(s)) return '';
+      if (/^\|.*\|$/.test(s)) {
+        return s.replace(/^\||\|$/g, '').split('|').map(c => c.trim()).filter(Boolean).join(' ｜ ');
+      }
+      return line;
+    }).join('\n');
+    t = t.replace(/^\s{0,3}#{1,6}\s+/gm, '');
+    t = t.replace(/^\s*>\s?/gm, '');
+    t = t.replace(/^\s*[-*+]\s+/gm, '• ');
+    t = t.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/__([^_]+)__/g, '$1');
+    t = t.replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g, '$1$2');
+    t = t.replace(/`([^`]+)`/g, '$1');
+    t = t.replace(/<\/?[^>]+>/g, '');
+    t = t.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    return t;
+  }
+
+  function addCitationBox(bubble, rawText, evidence) {
+    const ids = [...new Set([...String(rawText || '').matchAll(/\[(S\d+)\]/g)].map(m => m[1]))];
+    if (!ids.length) return;
+    const map = {};
+    (evidence || []).forEach(e => { if (e && e.evidence_id) map[e.evidence_id] = e; });
+    const box = document.createElement('details');
+    box.className = 'cite-box';
+    let html = `<summary>引用依据 · ${ids.length} 条</summary>`;
+    ids.forEach(id => {
+      const e = map[id];
+      if (e) {
+        const src = escapeHtml(e.source || '未知来源') + (e.title_path ? ' · ' + escapeHtml(e.title_path) : '');
+        html += `<div class="cite-item"><b>[${id}]</b><span class="cite-src">${src}</span><span class="cite-text">${escapeHtml((e.text || '').slice(0, 260))}</span></div>`;
+      } else {
+        html += `<div class="cite-item"><b>[${id}]</b><span class="cite-src">历史消息未保存证据摘录，仅保留引用编号</span></div>`;
+      }
+    });
+    box.innerHTML = html;
+    bubble.appendChild(box);
+  }
+
   function addActions(col, text) {
     const bar = document.createElement('div');
     bar.className = 'msg-actions';
@@ -1765,13 +1939,25 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
       catch (e) { label.textContent = '复制失败'; }
       setTimeout(() => { label.textContent = '复制'; }, 1400);
     };
+    const plain = document.createElement('button');
+    plain.className = 'act-plain';
+    plain.title = '去掉 Markdown 标记与引用角标，直接发微信';
+    plain.innerHTML = ICON.copy + '<span>复制纯文本</span>';
+    plain.onclick = async () => {
+      const label = plain.querySelector('span');
+      try { await navigator.clipboard.writeText(toPlainText(text)); label.textContent = '已复制纯文本'; }
+      catch (e) { label.textContent = '复制失败'; }
+      setTimeout(() => { label.textContent = '复制纯文本'; }, 1400);
+    };
     bar.appendChild(btn);
+    bar.appendChild(plain);
     col.appendChild(bar);
   }
 
   /* ---------------- 轻量 Markdown 渲染器 ---------------- */
   function inlineFmt(s) {
     return escapeHtml(s)
+      .replace(/\[(S\d+)\]/g, '<sup class="cite" data-cite="$1">[$1]</sup>')
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
@@ -1833,11 +2019,11 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
 
   /* 流式重渲染节流：避免每个 token 都重排 DOM */
   function makeRenderer(el) {
-    let raw = '', pending = false;
-    const paint = () => { pending = false; el.innerHTML = renderMarkdown(raw); scrollBottom(); };
+    let raw = '', pending = false, raf = 0;
+    const paint = () => { pending = false; raf = 0; el.innerHTML = renderMarkdown(raw); scrollBottom(); };
     return {
-      push(text) { raw += text; if (!pending) { pending = true; requestAnimationFrame(paint); } },
-      finish() { paint(); },
+      push(text) { raw += text; if (!pending) { pending = true; raf = requestAnimationFrame(paint); } },
+      finish() { if (raf) cancelAnimationFrame(raf); paint(); },   // 取消排队中的 rAF，避免收尾后重绘抹掉引用依据框
       get text() { return raw; }
     };
   }
@@ -1873,6 +2059,7 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     const status = makeStatus(s.col, s.bubble);
     let reasoningEl = null;
     let started = false;
+    const evidence = [];
     setStreaming(true, s);
 
     try {
@@ -1885,7 +2072,8 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
           query: q,
           reflection: reflectToggle.checked,
           conversation_id: state.currentId,
-          doc_id: activeDocId          // 资料模式：只在这份上传资料内检索
+          doc_id: activeDocId,         // 资料模式：只在这份上传资料内检索
+          answer_mode: state.answerMode
         })
       });
       if (!resp.ok || !resp.body) throw new Error('服务返回 ' + resp.status);
@@ -1923,6 +2111,9 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
             addAgentMeta(s.col, s.bubble, '护栏：' + (evt.action === 'blocked' ? '已拦截并兜底' : '命中违规，已重写') + '（' + rules + '）', 'warn');
           } else if (evt.event === 'trace') {
             addTrace(s.col, s.bubble, evt.steps, evt.round);
+            (evt.steps || []).forEach(st => (st.evidence || []).forEach(e => {
+              if (e && e.evidence_id && !evidence.some(x => x.evidence_id === e.evidence_id)) evidence.push(e);
+            }));
           } else if (evt.event === 'reasoning') {
             if (!reasoningEl) reasoningEl = addReasoning(s.col, s.bubble, '');
             reasoningEl.textContent += evt.text;
@@ -1946,6 +2137,7 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
       status.remove();
       if (!renderer.text.trim()) renderer.push('（本次没有生成回答，请重试）');
       renderer.finish();
+      addCitationBox(s.bubble, renderer.text, evidence);
       s.bubble.classList.remove('streaming');
       setStreaming(false, s);
       addActions(s.col, renderer.text);
@@ -2005,13 +2197,20 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
 
   function renderUserBox() {
     const u = currentUser;
-    if (!u) { $('#userBox').hidden = true; return; }
+    if (!u) {
+      $('#userBox').hidden = true;
+      const st = $('#sideTools'); if (st) st.hidden = true;
+      return;
+    }
     const name = u.display_name || u.username || '用户';
     const first = Array.from(name.trim())[0] || 'U';
     $('#suAvatar').textContent = first.toUpperCase();
     $('#suName').textContent = name;
-    $('#suId').textContent = '@' + (u.username || '');
+    $('#suId').textContent = '@' + (u.username || '') + (u.role === 'admin' ? ' · 管理员' : '');
     $('#userBox').hidden = false;
+    const tools = $('#sideTools'); if (tools) tools.hidden = false;
+    const adminBtn = $('#btnAdmin');
+    if (adminBtn) adminBtn.hidden = u.role !== 'admin';   // 普通销售不显示管理入口
   }
 
   function applyHealth(h) {
@@ -2070,6 +2269,8 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
       convList.innerHTML = '';
       $('#upList').innerHTML = '';
       $('#upCount').textContent = '';
+      closeAllModals();
+      renderUserBox();
       rememberConv(null);
       showAuth('登录已过期，请重新登录');
     } finally {
@@ -2092,6 +2293,8 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     $('#upList').innerHTML = '';
     $('#upCount').textContent = '';
     $('#docChip').hidden = true;
+    closeAllModals();
+    renderUserBox();
     showAuth('已退出登录，可以切换账号', true);
   }
 
@@ -2158,6 +2361,237 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     }));
   }
 
+  /* ---------------- 账号安全：改密 / 登录设备 ---------------- */
+  function fmtDateTime(ts) {
+    if (!ts) return '—';
+    const d = new Date(ts * 1000), p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  function showModal(sel, on) { const el = $(sel); if (el) el.hidden = !on; }
+  function modalMsg(el, text, ok) {
+    if (!el) return;
+    el.textContent = text || '';
+    el.classList.toggle('ok', !!ok);
+    el.hidden = !text;
+  }
+  function closeAllModals() {
+    showModal('#securityModal', false);
+    showModal('#adminModal', false);
+  }
+
+  function renderSessions(list) {
+    const box = $('#sessList');
+    if (!box) return;
+    if (!list.length) { box.innerHTML = '<div class="sess-meta">暂无登录设备</div>'; return; }
+    box.innerHTML = list.map(s => `<div class="sess-item" data-sid="${escapeHtml(s.id)}">
+      <div class="sess-info">
+        <div class="sess-device">${escapeHtml(s.device || '未知设备')}${s.current ? ' <span class="sess-cur">当前设备</span>' : ''}</div>
+        <div class="sess-meta" title="${escapeHtml(s.user_agent || '')}">登录 ${fmtDateTime(s.created_at)} · 过期 ${fmtDateTime(s.expires_at)}</div>
+      </div>
+      ${s.current ? '' : `<button class="btn-ghost-sm danger sess-revoke" data-sid="${escapeHtml(s.id)}" type="button">退出该设备</button>`}
+    </div>`).join('');
+    box.querySelectorAll('.sess-revoke').forEach(b => {
+      b.onclick = async () => {
+        if (b.disabled) return;
+        b.disabled = true;
+        try {
+          const r = await fetch('/api/auth/sessions/' + encodeURIComponent(b.dataset.sid), { method: 'DELETE' });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.ok) throw new Error(d.error || ('请求失败 ' + r.status));
+          upToast('已退出该设备', 'ok');
+          await loadSessions();
+        } catch (e) { upToast('操作失败：' + e.message, 'err'); b.disabled = false; }
+      };
+    });
+  }
+
+  async function loadSessions() {
+    const box = $('#sessList');
+    if (!box) return;
+    try {
+      const r = await fetch('/api/auth/sessions');
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || ('请求失败 ' + r.status));
+      renderSessions(d.sessions || []);
+    } catch (e) { box.innerHTML = `<div class="sess-meta">加载失败：${escapeHtml(e.message)}</div>`; }
+  }
+
+  async function openSecurity() {
+    showModal('#securityModal', true);
+    modalMsg($('#secMsg'), '');
+    ['#oldPwd', '#newPwd', '#confirmPwd'].forEach(sel => { const el = $(sel); if (el) el.value = ''; });
+    await loadSessions();
+  }
+
+  async function submitChangePwd(e) {
+    if (e) e.preventDefault();
+    const oldP = $('#oldPwd').value, newP = $('#newPwd').value, cf = $('#confirmPwd').value;
+    const msg = $('#secMsg');
+    if (!oldP) { modalMsg(msg, '请输入当前密码'); return; }
+    if (newP.length < 6 || newP.length > 72) { modalMsg(msg, '新密码长度需为 6-72 位'); return; }
+    if (newP !== cf) { modalMsg(msg, '两次输入的新密码不一致'); return; }
+    const btn = $('#pwdSubmit');
+    btn.disabled = true;
+    try {
+      const r = await fetch('/api/auth/change-password', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ old_password: oldP, new_password: newP })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) throw new Error(d.error || ('请求失败 ' + r.status));
+      modalMsg(msg, '密码已更新，其他设备已退出', true);
+      ['#oldPwd', '#newPwd', '#confirmPwd'].forEach(sel => { $(sel).value = ''; });
+      upToast('密码修改成功', 'ok');
+      await loadSessions();
+    } catch (err) {
+      modalMsg(msg, err.message || '修改失败');
+    } finally { btn.disabled = false; }
+  }
+
+  async function revokeOtherDevices() {
+    if (!confirm('退出除当前设备外的全部登录设备？')) return;
+    const btn = $('#revokeOthers');
+    btn.disabled = true;
+    try {
+      const r = await fetch('/api/auth/sessions/revoke-others', { method: 'POST' });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) throw new Error(d.error || ('请求失败 ' + r.status));
+      upToast(`已退出其他 ${d.revoked || 0} 台设备`, 'ok');
+      await loadSessions();
+    } catch (e) { upToast('操作失败：' + e.message, 'err'); }
+    finally { btn.disabled = false; }
+  }
+
+  /* ---------------- 管理员面板：用户管理 / 审计日志 ---------------- */
+  async function loadAdminUsers() {
+    const body = $('#adminUsersBody');
+    if (!body) return;
+    try {
+      const r = await fetch('/api/admin/users');
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || ('请求失败 ' + r.status));
+      renderAdminUsers(d.users || []);
+    } catch (e) {
+      body.innerHTML = `<tr><td colspan="6" class="sess-meta">加载失败：${escapeHtml(e.message)}</td></tr>`;
+    }
+  }
+
+  function renderAdminUsers(users) {
+    const body = $('#adminUsersBody');
+    if (!body) return;
+    if (!users.length) { body.innerHTML = '<tr><td colspan="6" class="sess-meta">暂无用户</td></tr>'; return; }
+    body.innerHTML = users.map(u => `<tr data-uid="${escapeHtml(u.id)}">
+      <td><div class="su-name">${escapeHtml(u.display_name || u.username)}</div><div class="sess-meta">@${escapeHtml(u.username)}</div></td>
+      <td><select class="role-select" data-uid="${escapeHtml(u.id)}" data-name="${escapeHtml(u.username)}" aria-label="角色">
+        <option value="sales"${u.role === 'sales' ? ' selected' : ''}>销售</option>
+        <option value="admin"${u.role === 'admin' ? ' selected' : ''}>管理员</option>
+      </select></td>
+      <td><span class="badge ${u.disabled ? 'disabled' : 'active'}">${u.disabled ? '已禁用' : '正常'}</span></td>
+      <td class="num">创建 ${fmtDateTime(u.created_at)}<br>登录 ${fmtDateTime(u.last_login_at)}</td>
+      <td class="num">${u.active_sessions || 0}</td>
+      <td><div class="admin-actions">
+        <button class="btn-ghost-sm act-reset" data-uid="${escapeHtml(u.id)}" data-name="${escapeHtml(u.username)}" type="button">重置密码</button>
+        <button class="btn-ghost-sm danger act-status" data-uid="${escapeHtml(u.id)}" data-name="${escapeHtml(u.username)}" data-disabled="${u.disabled ? '1' : '0'}" type="button">${u.disabled ? '启用' : '禁用'}</button>
+      </div></td>
+    </tr>`).join('');
+
+    body.querySelectorAll('.role-select').forEach(sel => {
+      sel.dataset.prev = sel.value;
+      sel.onchange = async () => {
+        const target = sel.value;
+        sel.disabled = true;
+        try {
+          const r = await fetch('/api/admin/users/' + encodeURIComponent(sel.dataset.uid) + '/role', {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: target })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.ok) throw new Error(d.error || ('请求失败 ' + r.status));
+          upToast(`已把 ${sel.dataset.name} 设为${target === 'admin' ? '管理员' : '销售'}`, 'ok');
+          modalMsg($('#adminMsg'), '');
+          await loadAdminUsers(); await loadAudit();
+        } catch (e) {
+          sel.value = sel.dataset.prev;
+          sel.disabled = false;
+          modalMsg($('#adminMsg'), '修改角色失败：' + e.message);
+        }
+      };
+    });
+    body.querySelectorAll('.act-reset').forEach(btn => {
+      btn.onclick = async () => {
+        const pwd = prompt(`为用户「${btn.dataset.name}」设置新密码（6-72 位）：`);
+        if (pwd === null) return;
+        if (pwd.length < 6 || pwd.length > 72) { modalMsg($('#adminMsg'), '新密码长度需为 6-72 位'); return; }
+        btn.disabled = true;
+        try {
+          const r = await fetch('/api/admin/users/' + encodeURIComponent(btn.dataset.uid) + '/reset-password', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ new_password: pwd })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.ok) throw new Error(d.error || ('请求失败 ' + r.status));
+          upToast(`已重置 ${btn.dataset.name} 的密码，吊销 ${d.revoked_sessions || 0} 个会话`, 'ok');
+          modalMsg($('#adminMsg'), '');
+          await loadAdminUsers(); await loadAudit();
+        } catch (e) { modalMsg($('#adminMsg'), '重置密码失败：' + e.message); btn.disabled = false; }
+      };
+    });
+    body.querySelectorAll('.act-status').forEach(btn => {
+      btn.onclick = async () => {
+        const disabled = btn.dataset.disabled === '1';
+        const enable = disabled;      // 当前已禁用 → 点按钮是启用
+        if (!enable && !confirm(`禁用用户「${btn.dataset.name}」？其所有登录设备会立即退出。`)) return;
+        btn.disabled = true;
+        try {
+          const r = await fetch('/api/admin/users/' + encodeURIComponent(btn.dataset.uid) + '/status', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: enable })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.ok) throw new Error(d.error || ('请求失败 ' + r.status));
+          upToast(enable ? `已启用 ${btn.dataset.name}` : `已禁用 ${btn.dataset.name}，会话已失效`, 'ok');
+          modalMsg($('#adminMsg'), '');
+          await loadAdminUsers(); await loadAudit();
+        } catch (e) { modalMsg($('#adminMsg'), '修改状态失败：' + e.message); btn.disabled = false; }
+      };
+    });
+  }
+
+  async function loadAudit() {
+    const box = $('#auditList');
+    if (!box) return;
+    try {
+      const r = await fetch('/api/admin/audit?limit=100');
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || ('请求失败 ' + r.status));
+      const items = d.items || [];
+      if (!items.length) { box.innerHTML = '<div class="sess-meta">暂无操作日志</div>'; return; }
+      box.innerHTML = items.map(x => `<div class="audit-item">
+        <div class="audit-head"><span class="audit-action">${escapeHtml(x.action)}</span>
+          <span class="audit-meta">${escapeHtml(x.actor_name || '系统')} · ${fmtDateTime(x.created_at)} · IP ${escapeHtml(x.ip || '—')}</span></div>
+        <div class="audit-detail">目标：${escapeHtml(x.target || '—')}${x.detail ? ' ｜ ' + escapeHtml(String(x.detail)) : ''}</div>
+      </div>`).join('');
+    } catch (e) { box.innerHTML = `<div class="sess-meta">加载失败：${escapeHtml(e.message)}</div>`; }
+  }
+
+  async function openAdmin() {
+    if (!isAdminUser()) return;      // 普通销售不显示入口，也打不开；接口层仍强制 403
+    showModal('#adminModal', true);
+    modalMsg($('#adminMsg'), '');
+    await Promise.all([loadAdminUsers(), loadAudit()]);
+  }
+
+  function bindAccountAdminEvents() {
+    const on = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(ev, fn); };
+    on('#btnSecurity', 'click', openSecurity);
+    on('#secClose', 'click', () => showModal('#securityModal', false));
+    on('#pwdForm', 'submit', submitChangePwd);
+    on('#revokeOthers', 'click', revokeOtherDevices);
+    on('#btnAdmin', 'click', openAdmin);
+    on('#adminClose', 'click', () => showModal('#adminModal', false));
+    on('#auditRefresh', 'click', loadAudit);
+    on('#securityModal', 'click', e => { if (e.target && e.target.id === 'securityModal') showModal('#securityModal', false); });
+    on('#adminModal', 'click', e => { if (e.target && e.target.id === 'adminModal') showModal('#adminModal', false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAllModals(); });
+  }
+
   /* ---------------- 初始化 ---------------- */
   function init() {
     sendBtn.innerHTML = ICON.send;
@@ -2167,6 +2601,23 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     reflectToggle.addEventListener('change', () => {
       try { localStorage.setItem('sp-reflect', reflectToggle.checked ? '1' : '0'); } catch (e) {}
     });
+
+    bindAccountAdminEvents();
+    // 回答模式：三态切换并记住选择（默认 concise 简短）
+    const modeButtons = Array.from(document.querySelectorAll('#answerModes button'));
+    try {
+      const saved = localStorage.getItem('sp-answer-mode');
+      if (['concise', 'script', 'detailed'].includes(saved)) state.answerMode = saved;
+    } catch (e) {}
+    function syncAnswerModes() {
+      modeButtons.forEach(b => b.classList.toggle('active', b.dataset.mode === state.answerMode));
+    }
+    modeButtons.forEach(b => b.addEventListener('click', () => {
+      state.answerMode = b.dataset.mode;
+      syncAnswerModes();
+      try { localStorage.setItem('sp-answer-mode', state.answerMode); } catch (e) {}
+    }));
+    syncAnswerModes();
 
     $('#btnNew').onclick = () => newChat();
     $('#btnTheme').onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');

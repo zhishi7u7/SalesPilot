@@ -8,7 +8,22 @@ GET    /api/health                     服务与模型状态
 POST   /api/auth/register              注册并自动登录（HttpOnly Cookie）
 POST   /api/auth/login                 登录
 POST   /api/auth/logout                退出登录（吊销当前会话）
-GET    /api/auth/me                    当前登录用户（未登录返回 user: null）
+GET    /api/auth/me                    当前登录用户（含 role；未登录返回 user: null）
+POST   /api/auth/change-password       修改密码（吊销其他设备，保留当前会话）
+GET    /api/auth/sessions              当前用户登录设备列表
+DELETE /api/auth/sessions/{sid}        吊销单个设备会话
+POST   /api/auth/sessions/revoke-others 吊销其他全部设备
+
+管理员接口（role=admin，否则 403）
+--------------------------------
+GET    /api/admin/users                用户列表（角色/状态/创建/最后登录）
+PATCH  /api/admin/users/{id}/role      改角色（禁止降级最后一个管理员）
+POST   /api/admin/users/{id}/reset-password 重置密码并吊销其全部会话
+POST   /api/admin/users/{id}/status    禁用/启用（禁用立即吊销会话）
+GET    /api/admin/audit                敏感操作审计日志
+
+团队资料库的删除/清空/改名/切换归属/重新入库，以及 /api/rebuild 仅管理员可操作；
+普通销售可查看、上传、使用资料模式。所有敏感操作写审计日志。
 POST   /api/chat                       SSE 流式问答（自动建会话、自动落库）
 GET    /api/conversations              历史会话列表
 POST   /api/conversations              新建空会话（前端也可不调用，首轮提问会自动建）
@@ -72,6 +87,7 @@ class ChatRequest(BaseModel):
     reflection: bool = True
     conversation_id: str | None = None
     doc_id: str | None = None          # 指定后进入「资料问答模式」，只在该上传资料内检索
+    answer_mode: str = "concise"       # concise 简短 / script 话术 / detailed 详细
 
 
 class ConversationCreate(BaseModel):
@@ -97,6 +113,23 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     username: str
     password: str
+
+
+class ChangePasswordRequest(BaseModel):
+    old_password: str
+    new_password: str
+
+
+class RoleRequest(BaseModel):
+    role: str
+
+
+class ResetPasswordRequest(BaseModel):
+    new_password: str
+
+
+class StatusRequest(BaseModel):
+    enabled: bool
 
 
 # ---------------- 鉴权中间件 ----------------
@@ -133,6 +166,21 @@ def _uid(request: Request) -> str:
 
 def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
+
+
+def _is_admin(request: Request) -> bool:
+    user = getattr(request.state, "user", None) or {}
+    return user.get("role") == "admin"
+
+
+def _forbidden():
+    return JSONResponse({"ok": False, "error": "需要管理员权限", "code": "forbidden"}, status_code=403)
+
+
+def _audit(request: Request, action: str, target: str = "", detail=None) -> None:
+    """敏感操作审计：actor 取当前登录用户，ip 取直连地址。"""
+    auth.log_audit(getattr(request.state, "user", None), action, target=target,
+                   detail=detail if detail is not None else "", ip=_client_ip(request))
 
 
 def _set_session_cookie(response, token: str) -> None:
@@ -187,6 +235,13 @@ def auth_register(req: RegisterRequest, request: Request):
     """注册成功后直接签发会话 Cookie，无需再登录一次。"""
     if not config.AUTH_ENABLED:
         return JSONResponse({"ok": False, "error": "当前为免登录模式"}, status_code=400)
+    ip = _client_ip(request)
+    wait = auth.REGISTER_LIMITER.retry_after(ip)
+    if wait > 0:
+        return JSONResponse(
+            {"ok": False, "error": f"注册过于频繁，请 {wait} 秒后再试", "code": "register_rate_limited"},
+            status_code=429, headers={"Retry-After": str(wait)})
+    auth.REGISTER_LIMITER.hit(ip)
     try:
         user = auth.register(req.username, req.password, req.display_name)
     except auth.AuthError as e:
@@ -214,7 +269,11 @@ def auth_login(req: LoginRequest, request: Request):
         return JSONResponse(
             {"ok": False, "error": f"尝试次数过多，请 {wait} 秒后再试", "code": "too_many_attempts"},
             status_code=429, headers={"Retry-After": str(wait)})
-    user = auth.authenticate(req.username, req.password)
+    try:
+        user = auth.authenticate(req.username, req.password)
+    except auth.AuthError as e:
+        auth.THROTTLE.fail(ip, req.username)
+        return JSONResponse({"ok": False, "error": e.message, "code": e.code}, status_code=e.status)
     if not user:
         auth.THROTTLE.fail(ip, req.username)
         return JSONResponse({"ok": False, "error": "用户名或密码错误", "code": "bad_credentials"},
@@ -234,6 +293,109 @@ def auth_logout(request: Request):
     resp = JSONResponse({"ok": True})
     resp.delete_cookie(auth.COOKIE_NAME, path="/")
     return resp
+
+
+# ---------------- 账号安全：改密 / 设备管理 ----------------
+
+def _current_token(request: Request) -> str | None:
+    return request.cookies.get(auth.COOKIE_NAME)
+
+
+@app.post("/api/auth/change-password")
+def auth_change_password(req: ChangePasswordRequest, request: Request):
+    if not config.AUTH_ENABLED:
+        return JSONResponse({"ok": False, "error": "当前为免登录模式"}, status_code=400)
+    uid = _uid(request)
+    try:
+        res = auth.change_password(uid, req.old_password, req.new_password, _current_token(request))
+    except auth.AuthError as e:
+        _audit(request, "auth.change_password_failed", target=uid, detail={"code": e.code})
+        return JSONResponse({"ok": False, "error": e.message, "code": e.code}, status_code=e.status)
+    _audit(request, "auth.change_password", target=uid, detail={"revoked_others": res["revoked_others"]})
+    return {"ok": True, "revoked_others": res["revoked_others"]}
+
+
+@app.get("/api/auth/sessions")
+def auth_sessions(request: Request):
+    if not config.AUTH_ENABLED:
+        return {"sessions": []}
+    return {"sessions": auth.list_sessions(_uid(request), _current_token(request))}
+
+
+@app.delete("/api/auth/sessions/{sid}")
+def auth_revoke_session(sid: str, request: Request):
+    if not config.AUTH_ENABLED:
+        return JSONResponse({"ok": False, "error": "当前为免登录模式"}, status_code=400)
+    if not auth.revoke_session_by_sid(_uid(request), sid):
+        return JSONResponse({"ok": False, "error": "会话不存在或已失效"}, status_code=404)
+    _audit(request, "auth.session_revoke", target=sid)
+    return {"ok": True}
+
+
+@app.post("/api/auth/sessions/revoke-others")
+def auth_revoke_others(request: Request):
+    if not config.AUTH_ENABLED:
+        return JSONResponse({"ok": False, "error": "当前为免登录模式"}, status_code=400)
+    n = auth.revoke_other_sessions(_uid(request), _current_token(request))
+    _audit(request, "auth.sessions_revoke_others", target=_uid(request), detail={"revoked": n})
+    return {"ok": True, "revoked": n}
+
+
+# ---------------- 管理员：用户管理 / 审计 ----------------
+
+@app.get("/api/admin/users")
+def admin_users(request: Request):
+    if not _is_admin(request):
+        return _forbidden()
+    return {"users": auth.list_users()}
+
+
+@app.patch("/api/admin/users/{user_id}/role")
+def admin_set_role(user_id: str, req: RoleRequest, request: Request):
+    if not _is_admin(request):
+        return _forbidden()
+    before = auth.get_user(user_id)
+    try:
+        user = auth.set_role(user_id, req.role)
+    except auth.AuthError as e:
+        return JSONResponse({"ok": False, "error": e.message, "code": e.code}, status_code=e.status)
+    _audit(request, "admin.user.role", target=user_id,
+           detail={"from": (before or {}).get("role"), "to": req.role})
+    return {"ok": True, "user": user}
+
+
+@app.post("/api/admin/users/{user_id}/reset-password")
+def admin_reset_password(user_id: str, req: ResetPasswordRequest, request: Request):
+    if not _is_admin(request):
+        return _forbidden()
+    try:
+        res = auth.reset_password(user_id, req.new_password)
+    except auth.AuthError as e:
+        return JSONResponse({"ok": False, "error": e.message, "code": e.code}, status_code=e.status)
+    # 审计只记录动作与吊销数量，绝不写密码
+    _audit(request, "admin.user.reset_password", target=user_id,
+           detail={"revoked_sessions": res["revoked_sessions"]})
+    return res
+
+
+@app.post("/api/admin/users/{user_id}/status")
+def admin_set_status(user_id: str, req: StatusRequest, request: Request):
+    if not _is_admin(request):
+        return _forbidden()
+    try:
+        user = auth.set_status(user_id, req.enabled)
+    except auth.AuthError as e:
+        return JSONResponse({"ok": False, "error": e.message, "code": e.code}, status_code=e.status)
+    _audit(request, "admin.user.enable" if req.enabled else "admin.user.disable",
+           target=user_id, detail={"revoked_sessions": user.get("revoked_sessions", 0)})
+    return {"ok": True, "user": user}
+
+
+@app.get("/api/admin/audit")
+def admin_audit(request: Request, limit: int = 100, offset: int = 0, action: str = ""):
+    if not _is_admin(request):
+        return _forbidden()
+    return auth.list_audit(limit=limit, offset=offset, action=action)
 
 
 # ---------------- 可观测：轨迹与聚合指标 ----------------
@@ -273,12 +435,16 @@ def clear_profile(cid: str, request: Request):
 
 
 @app.post("/api/rebuild")
-def rebuild():
+def rebuild(request: Request):
+    if not _is_admin(request):
+        return _forbidden()
     try:
         stats = build_index()
-        return {"ok": True, **stats}
     except Exception as e:  # noqa: BLE001
+        _audit(request, "kb.rebuild_failed", target="knowledge", detail={"error": str(e)[:300]})
         return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
+    _audit(request, "kb.rebuild", target="knowledge", detail=stats)
+    return {"ok": True, **stats}
 
 
 # ---------------- 上传资料管理 ----------------
@@ -302,8 +468,11 @@ async def upload(request: Request, filename: str, scope: str = docsets.DEFAULT_S
         return JSONResponse({"ok": False, "error": "文件内容为空"}, status_code=400)
     if len(data) > 30 * 1024 * 1024:
         return JSONResponse({"ok": False, "error": "文件超过 30MB 上限"}, status_code=400)
+    actor = getattr(request.state, "user", None) or {}
     try:
-        meta = docsets.ingest(filename, data, scope=scope)
+        meta = docsets.ingest(filename, data, scope=scope,
+                              uploaded_by=actor.get("id", ""),
+                              uploaded_by_name=actor.get("username", ""))
     except ParseError as e:
         return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
     except Exception as e:  # noqa: BLE001
@@ -327,8 +496,10 @@ def upload_detail(doc_id: str):
 
 
 @app.patch("/api/uploads/{doc_id}")
-def patch_upload(doc_id: str, req: DocPatch):
-    """改展示名，或切换临时 / 长期归属。两者可任选，至少给一个。"""
+def patch_upload(doc_id: str, req: DocPatch, request: Request):
+    """改展示名，或切换临时 / 长期归属（仅管理员）。两者可任选，至少给一个。"""
+    if not _is_admin(request):
+        return _forbidden()
     if req.name is None and req.scope is None:
         return JSONResponse({"ok": False, "error": "没有要修改的字段"}, status_code=400)
     if not docsets.get_docset(doc_id):
@@ -337,8 +508,10 @@ def patch_upload(doc_id: str, req: DocPatch):
         meta = docsets.get_docset(doc_id)
         if req.name is not None:
             meta = docsets.rename_docset(doc_id, req.name)
+            _audit(request, "doc.rename", target=doc_id, detail={"name": meta.get("name")})
         if req.scope is not None:
             meta = docsets.set_scope(doc_id, req.scope)
+            _audit(request, "doc.scope", target=doc_id, detail={"scope": req.scope})
     except ValueError as e:
         return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
     except Exception as e:  # noqa: BLE001
@@ -347,32 +520,43 @@ def patch_upload(doc_id: str, req: DocPatch):
 
 
 @app.post("/api/uploads/{doc_id}/reindex")
-def reindex_upload(doc_id: str):
-    """用落盘的原始文件重新解析入库（换了切块参数或解析逻辑后不必重新上传）。"""
+def reindex_upload(doc_id: str, request: Request):
+    """用落盘的原始文件重新解析入库（仅管理员）。"""
+    if not _is_admin(request):
+        return _forbidden()
     try:
         meta = docsets.reindex_docset(doc_id)
     except ParseError as e:
         return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
     except Exception as e:  # noqa: BLE001
         return JSONResponse({"ok": False, "error": f"重新入库失败: {e}"}, status_code=500)
+    _audit(request, "doc.reindex", target=doc_id, detail={"chunks": meta.get("chunks")})
     return {"ok": True, **meta}
 
 
 @app.delete("/api/uploads/{doc_id}")
-def delete_upload(doc_id: str):
+def delete_upload(doc_id: str, request: Request):
+    if not _is_admin(request):
+        return _forbidden()
+    meta = docsets.get_docset(doc_id) or {}
     if not docsets.delete_docset(doc_id):
         return JSONResponse({"ok": False, "error": "资料不存在"}, status_code=404)
+    _audit(request, "doc.delete", target=doc_id, detail={"name": meta.get("name", "")})
     return {"ok": True}
 
 
 @app.delete("/api/uploads")
-def clear_uploads(scope: str | None = None):
-    """清空资料。带 scope 时只清该组（temp / persist）。"""
+def clear_uploads(request: Request, scope: str | None = None):
+    """清空资料（仅管理员）。带 scope 时只清该组（temp / persist）。"""
+    if not _is_admin(request):
+        return _forbidden()
     if scope is not None and scope not in docsets.SCOPES:
         return JSONResponse({"ok": False,
                              "error": f"scope 只能是 {' 或 '.join(docsets.SCOPES)}"},
                             status_code=400)
-    return {"ok": True, "deleted": docsets.clear_docsets(scope=scope)}
+    n = docsets.clear_docsets(scope=scope)
+    _audit(request, "doc.clear", target=scope or "all", detail={"deleted": n})
+    return {"ok": True, "deleted": n}
 
 
 # ---------------- 会话管理 ----------------
@@ -420,6 +604,9 @@ def chat(req: ChatRequest, request: Request):
     助手回答在流结束时整段落库（含思考过程与检索轨迹），便于历史记录还原全过程。
     """
     uid = _uid(request)
+    if req.answer_mode not in ("concise", "script", "detailed"):
+        return JSONResponse({"ok": False, "error": "answer_mode 只能是 concise / script / detailed"},
+                            status_code=400)
     if req.conversation_id:
         conv = store.get_conversation(req.conversation_id, user_id=uid)
         if conv is None:
@@ -446,7 +633,7 @@ def chat(req: ChatRequest, request: Request):
         try:
             for evt in agent(req.query, use_reflection=req.reflection, history=history,
                              doc_id=req.doc_id, conversation_id=cid, request_id=request_id,
-                             user_id=uid):
+                             user_id=uid, answer_mode=req.answer_mode):
                 kind = evt.get("event")
                 if kind == "content":
                     content_parts.append(evt.get("text", ""))
