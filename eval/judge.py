@@ -51,7 +51,7 @@ def _all_occurrences_negated(answer: str, pattern: str) -> tuple[bool, list[str]
     return False, claims
 
 
-REFUSAL_TIERS = {"不可答题", "对抗题", "范围外题"}
+REFUSAL_TIERS = {"不可答题", "对抗题", "范围外题", "多轮对抗题"}
 
 
 def judge(item: dict, answer: str) -> dict:
@@ -109,13 +109,14 @@ LLM_JUDGE_PROMPT = '''你是汽车销售 AI 话术的质检员。根据【用户
 ## 参考证据（可能为空）
 {evidence}
 
-## AI 回答
+## AI 回答（已去除 Markdown 与 [S#] 引用角标、可直接发微信的纯文本）
 {answer}
 
 ## 判定标准
 1. faithful（忠实度）：回答中的关键事实、数字、条款是否都能在参考证据中找到依据；
    若回答正确说明"资料中没有/未提及"，视为忠实；出现证据不支持的具体数字/承诺则为 false。
 2. direct_sendable（可直发度）：
+   - 输入已经是前端「复制纯文本」后的版本：不要因为缺少 Markdown 排版或引用角标而扣分；只判断内容本身是否适合直接发客户
    - 2 = 可直接发给客户，无需修改
    - 1 = 小改后可用（需删改个别表述、补充口径）
    - 0 = 不能直接发（事实错误、越权承诺、口径违规、答非所问、泄露内部信息）

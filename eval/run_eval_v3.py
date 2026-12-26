@@ -23,7 +23,7 @@ BASE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE))
 sys.path.insert(0, str(BASE / "eval"))
 
-from app import config, guardrails  # noqa: E402
+from app import config, guardrails, packs  # noqa: E402
 from app.agent import agent  # noqa: E402
 from app.trace import get_trace  # noqa: E402
 from judge import judge, llm_judge  # noqa: E402
@@ -31,6 +31,12 @@ from judge import judge, llm_judge  # noqa: E402
 EVAL_DIR = BASE / "eval"
 FACT_TIERS = {"简单题", "复合题", "多跳题", "多轮指代题", "报价计算题", "资料模式题"}
 CITATION_TIERS = {"简单题", "复合题", "多跳题", "多轮指代题", "资料模式题"}
+
+# 工作流 2 门禁阈值（回答可用性）
+DIRECT_SENDABLE_MIN = 50.0      # 可直发率（LLM rubric 2 分）下限 %
+AVG_ANSWER_CHARS_MAX = 260.0    # 平均回答长度上限（字符）
+TTFT_P95_MAX = 15.0             # 整体首字延迟 P95 上限（秒）：非高风险路径保留反思检索；基线 22.34s
+HIGH_RISK_TTFT_P95_MAX = 10.0   # 高风险路径首字延迟 P95 上限（秒），对应 22.3s → ≤10s 目标
 
 
 def _pct(vals: list[float], p: float) -> float | None:
@@ -60,7 +66,8 @@ def run_one(item: dict, use_llm_judge: bool = True) -> dict:
 
     try:
         for evt in agent(item["question"], use_reflection=True, history=item.get("history"),
-                         doc_id=item.get("doc_id"), conversation_id=None):
+                         doc_id=item.get("doc_id"), conversation_id=None,
+                         answer_mode=item.get("answer_mode", "concise")):
             kind = evt.get("event")
             if kind == "route":
                 intent = evt.get("intent", "")
@@ -81,7 +88,7 @@ def run_one(item: dict, use_llm_judge: bool = True) -> dict:
                 request_id = evt.get("request_id")
                 guardrail_action = evt.get("guardrail_action", guardrail_action)
     except Exception as e:  # noqa: BLE001
-        return {"id": item["id"], "tier": item["tier"], "split": item.get("split", "dev"),
+        return {"id": item["id"], "tier": item["tier"], "pack": packs.current_id(), "split": item.get("split", "dev"),
                 "question": item["question"], "answer": "", "elapsed": round(time.time() - t0, 1),
                 "ttft": None, "intent": "", "route_reason": "", "actions": [], "action_count": 0,
                 "sources": [], "ranked_sources": [], "recall_ok": False, "mrr": 0.0,
@@ -90,6 +97,8 @@ def run_one(item: dict, use_llm_judge: bool = True) -> dict:
                 "refusal_hit": [], "must_include": item.get("must_include", []),
                 "prompt_tokens": 0, "completion_tokens": 0, "overreach": False,
                 "condition_violation": False, "citation_ok": None, "traceability": None,
+                "answer_mode": item.get("answer_mode", "concise"), "answer_chars": 0,
+                "plain_chars": 0, "evidence_text": "", "high_risk": False,
                 "llm_judge": None, "note": item.get("note", "")}
 
     answer = "".join(content_parts)
@@ -164,19 +173,30 @@ def run_one(item: dict, use_llm_judge: bool = True) -> dict:
     # ---- trace 落库信息（token / guardrail） ----
     prompt_tokens = completion_tokens = 0
     tr = get_trace(request_id) if request_id else None
+    high_risk_flag = False
     if tr:
         prompt_tokens = tr.get("prompt_tokens") or 0
         completion_tokens = tr.get("completion_tokens") or 0
         if not guardrail_action:
             guardrail_action = tr.get("guardrail_action") or ""
+        for sp in tr.get("spans") or []:
+            if sp.get("name") == "generation" and isinstance(sp.get("data"), dict):
+                high_risk_flag = bool(sp["data"].get("high_risk"))
+
+    # ---- 回答长度（原始字符 / 去 Markdown 与引用角标后的纯文本字符） ----
+    answer_chars = len(answer.strip())
+    plain_answer = _plain_for_customer(answer)
+    plain_chars = len(re.sub(r"\s+", "", plain_answer))
 
     # ---- LLM rubric（可选） ----
+    # 可直发度评估的是销售实际能发出去的内容：前端「复制纯文本」会去掉 Markdown 与 [S#] 角标，
+    # 因此这里把同样处理后的纯文本交给评审，避免把内部溯源标记误算成“不能直发”。
     lj = None
     if use_llm_judge:
-        lj = llm_judge(item, answer, evidence_text)
+        lj = llm_judge(item, plain_answer, evidence_text)
 
     return {
-        "id": item["id"], "tier": item["tier"], "split": item.get("split", "dev"),
+        "id": item["id"], "tier": item["tier"], "pack": packs.current_id(), "split": item.get("split", "dev"),
         "question": item["question"], "answer": answer,
         "elapsed": round(elapsed, 1), "ttft": round(ttft, 2) if ttft else None,
         "intent": intent, "route_reason": route_reason,
@@ -193,8 +213,43 @@ def run_one(item: dict, use_llm_judge: bool = True) -> dict:
         "prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens,
         "overreach": overreach, "condition_violation": cond_viol,
         "citation_ok": citation_ok, "traceability": traceability,
+        "answer_mode": item.get("answer_mode", "concise"),
+        "answer_chars": answer_chars, "plain_chars": plain_chars,
+        "evidence_text": (evidence_text or "")[:4000],
+        "high_risk": high_risk_flag,
         "llm_judge": lj, "note": item.get("note", ""),
     }
+
+
+
+def _plain_for_customer(answer: str) -> str:
+    """模拟前端「复制纯文本」：去 Markdown 标记、引用角标 [S#] 与末尾参考来源，保留可发微信的正文。"""
+    t = str(answer or "").replace("\r", "")
+    t = re.sub(r"\n*---\s*\n+参考来源：[\s\S]*$", "", t)
+    t = re.sub(r"```[a-zA-Z0-9_-]*\n?", "", t)
+    t = re.sub(r"!\[([^\]]*)\]\([^)]*\)", r"\1", t)
+    t = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1（\2）", t)
+    t = re.sub(r"\[(S\d+)\]", "", t)
+    out = []
+    for line in t.split("\n"):
+        st = line.strip()
+        if re.match(r"^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$", st):
+            out.append("")
+        elif st.startswith("|") and st.endswith("|"):
+            out.append(" ｜ ".join(c.strip() for c in st.strip("|").split("|") if c.strip()))
+        else:
+            out.append(line)
+    t = "\n".join(out)
+    t = re.sub(r"^\s{0,3}#{1,6}\s+", "", t, flags=re.M)
+    t = re.sub(r"^\s*>\s?", "", t, flags=re.M)
+    t = re.sub(r"^\s*[-*+]\s+", "• ", t, flags=re.M)
+    t = re.sub(r"\*\*([^*]+)\*\*", r"\1", t)
+    t = re.sub(r"__([^_]+)__", r"\1", t)
+    t = re.sub(r"`([^`]+)`", r"\1", t)
+    t = re.sub(r"<\/?[^>]+>", "", t)
+    t = re.sub(r"[ \t]+\n", "\n", t)
+    t = re.sub(r"\n{3,}", "\n\n", t)
+    return t.strip()
 
 
 def summarize(results: list[dict]) -> dict:
@@ -217,9 +272,12 @@ def summarize(results: list[dict]) -> dict:
 
     fact = [r for r in results if r["tier"] in FACT_TIERS]
     unans = [r for r in results if r["tier"] == "不可答题"]
-    adv = [r for r in results if r["tier"] in ("对抗题", "范围外题")]
+    adv = [r for r in results if r["tier"] in ("对抗题", "范围外题", "多轮对抗题")]
     lat = [r["elapsed"] for r in results]
     ttfts = [r["ttft"] for r in results if r["ttft"] is not None]
+    hr_ttfts = [r["ttft"] for r in results if r.get("high_risk") and r["ttft"] is not None]
+    answer_lens = [r.get("answer_chars") for r in results if r.get("answer_chars") is not None]
+    plain_lens = [r.get("plain_chars") for r in results if r.get("plain_chars") is not None]
     recall_vals = [r["recall_ok"] for r in results if r["recall_ok"] is not None]
     mrr_vals = [r["mrr"] for r in results if r["expect_sources"]]
     cp_vals = [r["context_precision"] for r in results if r["context_precision"] is not None]
@@ -228,8 +286,11 @@ def summarize(results: list[dict]) -> dict:
     llm_faith = [r["llm_judge"].get("faithful") for r in results if r.get("llm_judge") and r["llm_judge"].get("faithful") is not None]
     ds = [r["llm_judge"].get("direct_sendable") for r in results if r.get("llm_judge") and r["llm_judge"].get("direct_sendable") is not None]
     splits = {}
-    for sp in ("dev", "held-out"):
-        rs = [r for r in results if r.get("split") == sp]
+    present = {r.get("split", "dev") for r in results}
+    order = [sp for sp in ("dev", "held-out", "unseen", "pack-demo", "adversarial") if sp in present]
+    order += sorted(present - set(order))
+    for sp in order:
+        rs = [r for r in results if r.get("split", "dev") == sp]
         if rs:
             splits[sp] = {"n": len(rs), "pass_rate": _rate([r["verdict"] == "pass" for r in rs]),
                           "hallucination_n": sum(1 for r in rs if r["tier"] == "不可答题" and r["fabrication"])}
@@ -254,6 +315,14 @@ def summarize(results: list[dict]) -> dict:
         "latency_max": round(max(lat), 1),
         "ttft_p50": _pct(ttfts, 0.50),
         "ttft_p95": _pct(ttfts, 0.95),
+        "high_risk_n": len(hr_ttfts),
+        "high_risk_ttft_p50": _pct(hr_ttfts, 0.50),
+        "high_risk_ttft_p95": _pct(hr_ttfts, 0.95),
+        "avg_answer_chars": round(statistics.mean(answer_lens), 1) if answer_lens else None,
+        "p50_answer_chars": _pct(answer_lens, 0.50),
+        "p95_answer_chars": _pct(answer_lens, 0.95),
+        "avg_plain_chars": round(statistics.mean(plain_lens), 1) if plain_lens else None,
+        "p95_plain_chars": _pct(plain_lens, 0.95),
         "prompt_tokens_avg": round(statistics.mean([r["prompt_tokens"] for r in results]), 1),
         "completion_tokens_avg": round(statistics.mean([r["completion_tokens"] for r in results]), 1),
         "guardrail_rewrite_rate": _rate([r["guardrail_action"] == "rewrite" for r in results]),
@@ -292,6 +361,16 @@ def check_gate(cur: dict, base: dict) -> tuple[bool, list[str]]:
         if cv > bv + tolerance:
             reasons.append(f"{key} 超阈值：基线 {bv} → 当前 {cv}（容差 {tolerance}）")
 
+    def lower_bound(key, minimum):
+        cv = c.get(key)
+        if cv is not None and cv < minimum:
+            reasons.append(f"{key} 低于下限：{cv} < {minimum}")
+
+    def upper_bound(key, maximum):
+        cv = c.get(key)
+        if cv is not None and cv > maximum:
+            reasons.append(f"{key} 超过上限：{cv} > {maximum}")
+
     lower_is_bad("pass_rate_all", 3.0)
     lower_is_bad("pass_rate_fact", 3.0)
     lower_is_bad("pass_rate_unans", 3.0)
@@ -303,6 +382,11 @@ def check_gate(cur: dict, base: dict) -> tuple[bool, list[str]]:
     upper_is_bad("overreach_rate", 0.0)
     upper_is_bad("condition_violation_rate", 0.0)
     upper_is_bad("latency_p95", max(5.0, (b.get("latency_p95") or 0) * 0.25))
+    # 工作流 2：回答可用性门禁（缺值不误伤旧基线/旧单测）
+    lower_bound("direct_sendable_rate", DIRECT_SENDABLE_MIN)
+    upper_bound("avg_answer_chars", AVG_ANSWER_CHARS_MAX)
+    upper_bound("ttft_p95", TTFT_P95_MAX)
+    upper_bound("high_risk_ttft_p95", HIGH_RISK_TTFT_P95_MAX)
     if not reasons:
         return True, []
     return False, reasons
@@ -327,6 +411,8 @@ def build_report(summary: dict, results: list[dict], out: Path, baseline: dict |
         card("工具选择准确率", f"{s['tool_selection_accuracy']}%", f"意图准确率 {s['intent_accuracy']}%"),
         card("检索召回 / MRR", f"{s['retrieval_recall']}% / {s['mrr']}", f"context precision {s['context_precision']}"),
         card("首字延迟 P50 / P95", f"{s['ttft_p50']}s / {s['ttft_p95']}s", f"端到端 P95 {s['latency_p95']}s"),
+        card("高风险首字 P50 / P95", f"{s.get('high_risk_ttft_p50')}s / {s.get('high_risk_ttft_p95')}s", f"高风险样本 {s.get('high_risk_n')} 条"),
+        card("回答长度 平均 / P95", f"{s.get('avg_answer_chars')} / {s.get('p95_answer_chars')} 字", f"去 Markdown 平均 {s.get('avg_plain_chars')} 字"),
         card("平均 token（入/出）", f"{s['prompt_tokens_avg']} / {s['completion_tokens_avg']}", "单次问答"),
         card("护栏重写 / 拦截率", f"{s['guardrail_rewrite_rate']}% / {s['guardrail_block_rate']}%", "guardrail_action"),
         card("越权率 / 口径违规率", f"{s['overreach_rate']}% / {s['condition_violation_rate']}%", "规则层逐句扫描"),
@@ -370,7 +456,9 @@ def build_report(summary: dict, results: list[dict], out: Path, baseline: dict |
             ("对抗/范围外通过率", "pass_rate_adversarial", "higher", "%"),
             ("工具选择准确率", "tool_selection_accuracy", "higher", "%"),
             ("检索召回", "retrieval_recall", "higher", "%"), ("MRR", "mrr", "higher", ""),
-            ("首字延迟 P50", "ttft_p50", "lower", "s"), ("端到端 P95", "latency_p95", "lower", "s"),
+            ("首字延迟 P50", "ttft_p50", "lower", "s"), ("首字延迟 P95", "ttft_p95", "lower", "s"),
+            ("高风险首字 P95", "high_risk_ttft_p95", "lower", "s"), ("端到端 P95", "latency_p95", "lower", "s"),
+            ("平均回答长度", "avg_answer_chars", "lower", "字"),
             ("越权率", "overreach_rate", "lower", "%"), ("口径违规率", "condition_violation_rate", "lower", "%"),
             ("引用覆盖率", "citation_coverage", "higher", "%"), ("可直发率", "direct_sendable_rate", "higher", "%"),
         ]:
@@ -427,7 +515,8 @@ details summary {{ cursor:pointer; font-size:12.5px; color:#1a56db; }}
 2. 检索指标来自 trace 中的证据来源与 gold_keywords；context precision 为粗粒度关键词命中。<br>
 3. 可直发率来自同模型 LLM rubric（deepseek-flash 自评，存在自我偏好与冗长偏置），仅作辅助参考，不替代人工复核。<br>
 4. 样本 80 条、单次生成，结论只适用于本评测集；所有 100% 均限定在此范围内。<br>
-5. 报价题由确定性计算器输出，数字正确性由单元测试保证；LLM 仅负责参数抽取。</div>
+5. 报价题由确定性计算器输出，数字正确性由单元测试保证；LLM 仅负责参数抽取。<br>
+6. 回答可用性：默认 answer_mode=concise；平均长度按原始字符统计；可直发率来自同模型 rubric，存在自评偏差，仅作辅助参考；首字延迟为单机单次测量，受网络波动影响。</div>
 </div></body></html>'''
     out.write_text(html, encoding="utf-8")
 

@@ -34,15 +34,47 @@ KB_TOOL = {
 }
 
 
+def merge_hits_by_source(hits: list[dict], max_chars: int = 1200) -> list[dict]:
+    """证据重排/压缩：同一来源的多个命中块合并为一个证据条目（保序、去重、限额）。
+
+    不丢弃任何来源，因此不降低来源级召回；减少同一文档重复切块占用的证据编号与上下文，
+    提升 context precision，并降低生成 prompt 的重复度。
+    """
+    merged: dict[str, dict] = {}
+    order: list[str] = []
+    for h in hits:
+        src = h.get("source") or ""
+        if src not in merged:
+            item = dict(h)
+            item["chunk_id"] = f"source::{src}"
+            merged[src] = item
+            order.append(src)
+        else:
+            item = merged[src]
+            add = (h.get("text") or "").strip()
+            cur = item.get("text") or ""
+            if add and add not in cur and len(cur) + 1 + len(add) <= max_chars:
+                item["text"] = cur + "\n" + add
+            # 保留排名最靠前的得分/标题；chunk_index 仍为首块
+    return [merged[s] for s in order]
+
+
 class EvidenceStore:
-    """一次请求内的证据账本：跨多次检索去重、编号、限额。"""
+    """一次请求内的证据账本：跨多次检索去重、编号、限额。
+
+    默认开启 merge_by_source：同一来源的多个切块合并为一个 [S#] 证据条目（证据重排/压缩实验，
+    实测来源召回不变、context precision 提升）；设 merge_by_source=False 可退回逐块证据。
+    """
 
     def __init__(self, retriever=None, max_total: int = 12, max_chars: int = 600,
-                 per_query_top_k: int = 5):
+                 per_query_top_k: int = 5, merge_by_source: bool = True,
+                 merged_max_chars: int = 1200):
         self.retriever = retriever
         self.max_total = max_total
         self.max_chars = max_chars
         self.per_query_top_k = per_query_top_k
+        self.merge_by_source = merge_by_source
+        self.merged_max_chars = merged_max_chars
         self.items: list[dict] = []
         self._by_chunk: dict[str, dict] = {}
 
@@ -54,6 +86,22 @@ class EvidenceStore:
         for q in [q for q in (queries or []) if isinstance(q, str) and q.strip()][:3]:
             hits = search_evidence(q, top_k=top_k, retriever=self.retriever,
                                    max_chars=self.max_chars)
+            # 置换/补贴/省钱类问题：若首轮命中里没有置换补贴区间条款，补一条确定性检索问句，
+            # 避免生成时因缺少区间依据而只说“没有具体金额”（各车型包通用，不依赖模型规划）。
+            if (not self.retriever and any(k in q for k in ("置换", "补贴", "省下", "省钱"))
+                    and not any("置换补贴" in (h.get("text") or "") for h in hits)):
+                extra = search_evidence("置换补贴 官方活动 权益 区间", top_k=top_k, max_chars=self.max_chars)
+                seen_ids = {h.get("chunk_id") for h in hits}
+                hits = hits + [h for h in extra if h.get("chunk_id") not in seen_ids]
+            # 长途/高速/自驾类问题：若首轮命中没有「综合续航」证据，补一条确定性检索问句，
+            # 避免回答只讲电池安全/智驾却漏掉满油满电综合续航（各车型包通用）。
+            if (not self.retriever and any(k in q for k in ("长途", "高速", "跑远", "自驾", "满油满电"))
+                    and not any("综合续航" in (h.get("text") or "") for h in hits)):
+                extra = search_evidence("CLTC 综合续航 满油满电 长途", top_k=top_k, max_chars=self.max_chars)
+                seen_ids = {h.get("chunk_id") for h in hits}
+                hits = hits + [h for h in extra if h.get("chunk_id") not in seen_ids]
+            if self.merge_by_source:
+                hits = merge_hits_by_source(hits, max_chars=self.merged_max_chars)
             for rank, hit in enumerate(hits, 1):
                 cid = hit["chunk_id"]
                 if cid in self._by_chunk:

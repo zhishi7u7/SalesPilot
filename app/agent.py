@@ -14,7 +14,7 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 
-from app import config, guardrails
+from app import config, guardrails, packs
 from app.llm import chat, chat_json, chat_stream, chat_tools
 from app.rag import rag as _legacy_rag
 from app.router import route as route_query
@@ -52,7 +52,12 @@ _WEB_TOOL = {
     },
 }
 
-PLAN_TOOLS = [KB_TOOL, _WEB_TOOL, quote_tool.QUOTE_TOOL]
+def _plan_tools() -> list:
+    """当前车型包可用的规划工具（报价 schema 的版本枚举随车型包动态生成）。"""
+    return [KB_TOOL, _WEB_TOOL, quote_tool.get_quote_tool()]
+
+
+PLAN_TOOLS = [KB_TOOL, _WEB_TOOL, quote_tool.QUOTE_TOOL]   # 兼容旧引用；运行时用 _plan_tools()
 # 资料问答模式：只允许在上传资料内检索，联网与内置报价计算器都不可用
 DOC_PLAN_TOOLS = [KB_TOOL]
 
@@ -145,6 +150,7 @@ def _plan_prompt(user_query: str, memory: list | None = None, history: list | No
 
 ## 工具选择规则
 - 涉及{config.BRAND_NAME}的具体信息、参数、功能、服务、质保 → kb_search
+- 任何涉及本车型的问题（包括销量、保值率、最新政策等可能联网的信息），都必须至少调用一次 kb_search 查本地知识库；需要实时信息时再同时调用 web_search
 - 与其他品牌详细对比、最新动态或新闻、非官方评测、实时政策 → web_search
 - 用户问首付/月供/分期/金融方案/置换补贴/全款价格 → calc_quote（只抽参数，不要自己算数字）
 - 两类都需要时同时调用；只是打招呼或与业务无关时，不要调用任何工具
@@ -263,7 +269,7 @@ def agent_plan(user_query: str, memory: list | None = None, history: list | None
 
     prompt = _plan_prompt(user_query, memory, history, profile)
     try:
-        calls, _ = chat_tools(prompt, PLAN_TOOLS, usage=usage)
+        calls, _ = chat_tools(prompt, _plan_tools(), usage=usage)
         result = _parse_plan_calls(calls)
         if result:
             return result
@@ -338,7 +344,7 @@ def process_actions(actions: list, trace: list | None = None, retriever=None,
                     result = quote_tool.render_quote(res)
                     evidence.add([{
                         "chunk_id": f"quote_calc:{res['version']}:{res['payment_type']}",
-                        "source": "knowledge/03-版本配置与价格.md",
+                        "source": quote_tool.source(),
                         "title_path": "确定性报价计算（quote_calc）",
                         "chunk_index": 0, "score": 1.0, "text": result,
                     }])
@@ -447,18 +453,20 @@ FINAL_PROMPT_TEMPLATE = '''你是{brand}的智能销售助手，负责根据用�
 ## 事实纪律（最高优先级，违反即视为回答失败）
 - 只能使用【参考证据】中出现的参数、数字、条款、型号。参考证据里没有的，一律不要给具体值
 - 每个关键事实、数字或条款后面必须标注对应证据编号，如 `[S1]`；多个编号并列写 `[S1][S2]`
+- 配置归属纪律：只有证据明确写「全系标配」时才可说全系标配；只列在某版本下的配置必须说明对应版本，不得写成全系标配
 - 典型的高风险问题：芯片型号、轮胎品牌、具体优惠金额、保值率、未列出的配置项。这类问题若参考证据没有，必须明确说明"资料中没有相关信息"，并引导客户以官方渠道、实车或到店确认为准
 - 严禁凭印象补充型号、品牌、百分比、价格等具体数值。不确定就不说数字，宁可少说不可说错
 - 参考证据为"（本次未检索到本地知识库证据）"时，只做通用性回答，不要编造本车型的具体参数
-- 价格纪律：只讲官方指导价与当期官方活动权益；终端成交价、库存车优惠一律不报数字，统一话术"到店核算"
-- 工况纪律：续航/油耗数字必须带 CLTC 或 WLTC 前缀（如 CLTC 纯电续航 143km），不能裸说数字
-- 违禁表述：不得承诺保值回购、绝对安全、审批必过；ES9 是 L2 级辅助驾驶，不得说成自动驾驶/城市领航
+- 价格纪律：{price_policy}
+- 工况纪律：{condition_policy}
+- 违禁表述：不得承诺保值回购、绝对安全、审批必过；{autopilot_clause}
 
 ## 内容要求
 - 基于提供的参考证据进行回答
 - 用有打动力的销售语言输出，突出{brand}的优势
 - 如果参考证据中包含具体的参数、数据，请准确引用，不要编造
 - 开头直接进入正题，不要写"好的""当然可以""这是一个好问题"之类的铺垫
+- 客户问置换/补贴/能省多少钱时：资料给出了置换补贴区间（如全品牌 1.5 万–2 万元）就如实讲区间并注明"以当期活动为准"，不要因为不是确定金额而省略区间；终端成交价与具体优惠金额仍不报数字
 
 ## 排版要求（必须严格遵守）
 1. **分段用 Markdown 三级标题**：写成 `### 一、xxx` 这种形式，标题独立一行，全文控制在 2-4 个标题
@@ -497,6 +505,26 @@ DOC_MODE_NOTICE = '''## 本次任务模式：上传资料问答（优先级高�
 '''
 
 
+ANSWER_MODE_NOTICE = {
+    "concise": """## 本次回答模式：简短（优先级高于下方「排版要求」）
+- 结论先行，用 3-5 句完整、可直接发给客户的话回答，全文不超过 200 字
+- 只保留最关键的数字/条款，每个关键事实仍必须标注 [S#]；对比/差异类问题必须保留关键差异数字（如价差、尺寸差、续航差）
+- 不要用 Markdown 标题、表格、引用块、长列表，不要重复问题、不要客套铺垫
+- 证据里没有的就说“资料中没有相关信息”，可简短提示以官方渠道或到店为准
+
+""",
+    "script": """## 本次回答模式：销售话术（优先级高于下方「排版要求」）
+- 写成可以直接对客户说出口的口语话术，分 2-3 个自然段，全文不超过 150 字
+- 语气自然、有同理心，先回应客户关切，再给最关键的事实与到店引导；对比/差异类问题保留关键差异数字
+- 不要用 Markdown 标题、表格、引用块、列表或书面编号；每个关键事实仍必须标注 [S#] 以便溯源
+- 不得承诺审批、保值、绝对安全；证据没有的数字与条款不要编造
+
+""",
+    "detailed": "",
+}
+ANSWER_MODES = ("concise", "script", "detailed")
+
+
 def _web_block(memory: list) -> str:
     webs = [m for m in memory if m.get("tool") == WEB_SEARCH]
     if not webs:
@@ -514,15 +542,26 @@ def _web_block(memory: list) -> str:
 
 def _build_final_prompt(evidence: EvidenceStore, memory: list, user_query: str,
                         history: list | None, profile: dict | None,
-                        doc_label: str | None) -> str:
+                        doc_label: str | None, answer_mode: str = "detailed") -> str:
+    """组装最终回答 prompt。answer_mode: concise 简短 / script 话术 / detailed 详细。"""
+    mode = answer_mode if answer_mode in ANSWER_MODES else "concise"
+    pc = packs.prompt_config()
+    autopilot_clause = pc.get("autopilot_clause") or f"{config.BRAND_NAME} 是 L2 级辅助驾驶，不得说成自动驾驶/城市领航"
+    price_policy = pc.get("price_policy") or '只讲官方指导价与当期官方活动权益；终端成交价、库存车优惠一律不报数字，统一话术"到店核算"'
+    condition_policy = pc.get("condition_policy") or "续航/油耗数字必须带 CLTC 或 WLTC 前缀（如 CLTC 纯电续航 143km），不能裸说数字"
     prompt = FINAL_PROMPT_TEMPLATE.format(
         brand=config.BRAND_NAME,
+        autopilot_clause=autopilot_clause,
+        price_policy=price_policy,
+        condition_policy=condition_policy,
         profile=_profile_text(profile) or "（暂无）",
         history=_history_text(history, clip=300) or "（首轮对话，无历史）",
         evidence=evidence.format_for_prompt(),
         web_block=_web_block(memory),
         query=user_query,
     )
+    if mode != "detailed":
+        prompt = ANSWER_MODE_NOTICE[mode] + prompt
     if doc_label:
         prompt = DOC_MODE_NOTICE.format(label=doc_label) + prompt
     return prompt
@@ -530,10 +569,11 @@ def _build_final_prompt(evidence: EvidenceStore, memory: list, user_query: str,
 
 def final_answer(memory_global: list, user_query: str, history: list | None = None,
                  doc_label: str | None = None, evidence: EvidenceStore | None = None,
-                 profile: dict | None = None, usage: dict | None = None):
+                 profile: dict | None = None, usage: dict | None = None,
+                 answer_mode: str = "detailed"):
     """兼容旧调用：流式生成最终回答（不带护栏；主流程用 _guarded_stream）。"""
     ev = evidence or EvidenceStore()
-    prompt = _build_final_prompt(ev, memory_global, user_query, history, profile, doc_label)
+    prompt = _build_final_prompt(ev, memory_global, user_query, history, profile, doc_label, answer_mode)
     yield from chat_stream(prompt, usage=usage)
 
 
@@ -617,37 +657,200 @@ def _guarded_stream(prompt: str, grounding: guardrails.Grounding, evidence: Evid
         先完整生成 → 规则层 + LLM 复核（可选）→ 通过后分块出街；违规则整篇重写/兜底。
     """
     if high_risk:
-        parts: list[str] = []
-        for piece in chat_stream(prompt, usage=tracer.usage):
-            if piece["type"] == "reasoning":
-                yield {"event": "reasoning", "text": piece["text"]}
+        # 高风险答案：分句流水线复核（保持零容忍：未通过复核的硬声称句绝不出街）。
+        # - 规则层逐句校验；不含硬声称的衔接/共情句通过后立即出街，降低首字延迟；
+        # - 含硬声称的句子立刻提交后台 LLM 复核，与后续生成并行；
+        # - 按原句顺序放行：前面的硬声称句没复核完，后面的句子不插队；
+        # - 任一句规则/LLM 复核不通过 → 从该句起重写 → 复检 → 仍不过走安全兜底。
+        import queue as _queue
+        import threading
+
+        q: _queue.Queue = _queue.Queue()
+        stop_evt = threading.Event()
+        gen_error: list[BaseException] = []
+
+        def _produce():
+            gen = None
+            try:
+                gen = chat_stream(prompt, usage=tracer.usage)
+                for piece in gen:
+                    if stop_evt.is_set():
+                        break
+                    q.put(piece)
+            except BaseException as e:  # noqa: BLE001
+                gen_error.append(e)
+                q.put({"type": "error", "error": str(e)})
+            finally:
+                try:
+                    if gen is not None:
+                        gen.close()
+                except Exception:  # noqa: BLE001
+                    pass
+                q.put({"type": "__end__"})
+
+        producer = threading.Thread(target=_produce, name="guarded-stream-producer", daemon=True)
+        producer.start()
+
+        records: list[dict] = []
+        emitted: list[str] = []
+        emit_idx = 0
+        recent = ""
+        violation = None
+        buf = guardrails.SentenceBuffer()
+        first_marked = False
+        executor = (ThreadPoolExecutor(max_workers=2, thread_name_prefix="guard-verify")
+                    if verify_fn is not None else None)
+
+        def _mark_and_emit(text: str) -> dict:
+            nonlocal first_marked
+            if not first_marked:
+                first_marked = True
+                tracer.mark_first_content()
+            emitted.append(text)
+            return {"event": "content", "text": text}
+
+        def _classify(sent: str) -> None:
+            nonlocal recent, violation
+            if violation is not None:
+                return
+            viol = guardrails.check_sentence(sent, grounding, recent)
+            recent = (recent + sent)[-500:]
+            if viol:
+                violation = (sent, viol)
+                return
+            if executor is not None and guardrails.has_hard_claim(sent):
+                records.append({"kind": "hard", "text": sent,
+                                "future": executor.submit(verify_fn, sent)})
             else:
-                parts.append(piece["text"])
-        draft = "".join(parts)
-        viols = _check_all_rules(draft, grounding)
-        if not viols and verify_fn is not None:
-            vr = verify_fn(draft)
-            if not vr.get("passed"):
-                viols = vr.get("violations") or []
-        if not viols:
+                records.append({"kind": "safe", "text": sent})
+
+        def _drain_ready():
+            """按原顺序放行已完成的句子；遇到未完成的硬声称句就停下等待。"""
+            nonlocal emit_idx, violation
+            while emit_idx < len(records):
+                rec = records[emit_idx]
+                if rec["kind"] == "safe":
+                    emit_idx += 1
+                    yield _mark_and_emit(rec["text"])
+                    continue
+                fut = rec["future"]
+                if not fut.done():
+                    break
+                vr = fut.result() or {}
+                # 零容忍：复核不可用（fail-open 的 note）同样视为未通过
+                ok = bool(vr.get("passed")) and vr.get("note") != "llm_verify_unavailable"
+                if not ok:
+                    vv = vr.get("violations") or [{"rule": "llm_verify",
+                                                   "detail": "LLM 复核未通过或不可用",
+                                                   "sentence": rec["text"][:160]}]
+                    violation = (rec["text"], vv)
+                    stop_evt.set()
+                    break
+                emit_idx += 1
+                yield _mark_and_emit(rec["text"])
+
+        try:
+            done = False
+            while not done and violation is None:
+                try:
+                    item = q.get(timeout=0.04)
+                except _queue.Empty:
+                    item = None
+                if item is not None:
+                    typ = item.get("type")
+                    if typ == "__end__":
+                        done = True
+                    elif typ == "error":
+                        violation = (buf.flush(), [{"rule": "generation_error",
+                                                     "detail": f"生成失败：{item.get('error', '')}",
+                                                     "sentence": ""}])
+                        stop_evt.set()
+                    elif typ == "reasoning":
+                        yield {"event": "reasoning", "text": item.get("text", "")}
+                    elif typ == "content":
+                        for sent in buf.feed(item.get("text", "")):
+                            _classify(sent)
+                            if violation is not None:
+                                break
+                if violation is not None:
+                    stop_evt.set()
+                    break
+                yield from _drain_ready()
+                if violation is not None:
+                    stop_evt.set()
+                    break
+
+            if violation is None and not done:
+                # 理论上不会走到（__end__ 是最后一项）；兜底把剩余事件读完
+                while True:
+                    try:
+                        item = q.get(timeout=0.05)
+                    except _queue.Empty:
+                        if not producer.is_alive():
+                            done = True
+                            break
+                        continue
+                    typ = item.get("type")
+                    if typ == "__end__":
+                        done = True
+                        break
+                    if typ == "reasoning":
+                        yield {"event": "reasoning", "text": item.get("text", "")}
+                    elif typ == "content":
+                        for sent in buf.feed(item.get("text", "")):
+                            _classify(sent)
+                            if violation is not None:
+                                break
+                    if violation is not None:
+                        break
+
+            if violation is None and done:
+                tail = buf.flush()
+                if tail.strip():
+                    _classify(tail)
+                while violation is None and emit_idx < len(records):
+                    yield from _drain_ready()
+                    if violation is not None:
+                        break
+                    if emit_idx >= len(records):
+                        break
+                    # _drain_ready 停在未完成的 future：阻塞等它完成
+                    fut = records[emit_idx].get("future")
+                    if fut is None:
+                        break
+                    fut.result()
+        finally:
+            stop_evt.set()
+            if executor is not None:
+                executor.shutdown(wait=True, cancel_futures=True)
+            producer.join(timeout=5)
+
+        if violation is None:
             tracer.set_guardrail("pass")
-            tracer.mark_first_content()
-            note = _citation_note(draft, evidence, intent)
-            for chunk in _chunk_text(draft + note):
-                yield {"event": "content", "text": chunk}
+            if not first_marked:
+                tracer.mark_first_content()
+            answer = "".join(emitted)
+            note = _citation_note(answer, evidence, intent)
             if note:
-                yield {"event": "trace", "steps": [{"step": "guardrail", "rule": "citation_footnote", "action": "appended"}]}
+                yield {"event": "content", "text": note}
+                yield {"event": "trace", "steps": [{"step": "guardrail", "rule": "citation_footnote",
+                                                    "action": "appended"}]}
             return
-        # 整篇重写
+
+        bad_sentence, viols = violation
+        # 从违规句开始重写后续回答（已合规输出的前文保留，不重复生成）
         tracer.set_guardrail("rewrite", viols)
         yield {"event": "guardrail", "action": "rewrite", "violations": viols}
-        rewritten = rewrite_fn("", draft, viols)
+        prefix = "".join(emitted)
+        rewritten = rewrite_fn(prefix, bad_sentence, viols)
         v2 = _check_all_rules(rewritten, grounding) if rewritten.strip() else [
             {"rule": "rewrite_empty", "detail": "重写未返回内容", "sentence": ""}]
         if not v2 and verify_fn is not None:
-            vr = verify_fn(rewritten)
-            if not vr.get("passed"):
-                v2 = vr.get("violations") or []
+            vr = verify_fn(rewritten) or {}
+            if not (vr.get("passed") and vr.get("note") != "llm_verify_unavailable"):
+                v2 = vr.get("violations") or [{"rule": "llm_verify",
+                                               "detail": "LLM 复核未通过或不可用",
+                                               "sentence": rewritten[:160]}]
         if v2:
             tracer.set_guardrail("blocked", v2)
             yield {"event": "guardrail", "action": "blocked", "violations": v2}
@@ -656,7 +859,7 @@ def _guarded_stream(prompt: str, grounding: guardrails.Grounding, evidence: Evid
             yield {"event": "content", "text": text}
             return
         tracer.mark_first_content()
-        note = _citation_note(rewritten, evidence, intent)
+        note = _citation_note(prefix + rewritten, evidence, intent)
         for chunk in _chunk_text(rewritten + note):
             yield {"event": "content", "text": chunk}
         if note:
@@ -770,7 +973,7 @@ def _extract_quote_args(user_query: str, history: list | None, profile: dict | N
 '''
     args = {}
     try:
-        calls, _ = chat_tools(prompt, [quote_tool.QUOTE_TOOL], usage=usage)
+        calls, _ = chat_tools(prompt, [quote_tool.get_quote_tool()], usage=usage)
         if calls:
             args = calls[0].get("args", {}) or {}
     except Exception as e:  # noqa: BLE001
@@ -797,7 +1000,7 @@ def _extract_quote_args(user_query: str, history: list | None, profile: dict | N
 
 def agent(user_query: str, use_reflection: bool = True, history: list | None = None,
           doc_id: str | None = None, conversation_id: str | None = None,
-          request_id: str | None = None, user_id: str = ""):
+          request_id: str | None = None, user_id: str = "", answer_mode: str = "concise"):
     """完整 Agent 流程：route → (profile) → plan/execute → reflection → guarded answer。
 
     以生成器形式运行，依次 yield 事件：
@@ -881,10 +1084,10 @@ def agent(user_query: str, use_reflection: bool = True, history: list | None = N
                 sp["ok"] = bool(result.get("ok"))
                 sp["missing_fields"] = result.get("missing_fields") or []
             if result.get("ok"):
-                text = quote_tool.render_quote(result)
+                text = quote_tool.render_quote(result, customer=answer_mode in ("concise", "script"))
                 evidence.add([{
                     "chunk_id": f"quote_calc:{result['version']}:{result['payment_type']}",
-                    "source": "knowledge/03-版本配置与价格.md",
+                    "source": quote_tool.source(),
                     "title_path": "确定性报价计算（quote_calc）",
                     "chunk_index": 0, "score": 1.0, "text": text,
                 }])
@@ -903,7 +1106,7 @@ def agent(user_query: str, use_reflection: bool = True, history: list | None = N
                 text = quote_tool.missing_question(result)
                 evidence.add([{
                     "chunk_id": "quote_calc:missing_params",
-                    "source": "knowledge/03-版本配置与价格.md",
+                    "source": quote_tool.source(),
                     "title_path": "报价参数缺失反问（quote_calc）",
                     "chunk_index": 0, "score": 1.0, "text": text,
                 }])
@@ -911,12 +1114,13 @@ def agent(user_query: str, use_reflection: bool = True, history: list | None = N
             tracer.mark_first_content()
             for chunk in _chunk_text(text):
                 yield {"event": "content", "text": chunk}
+            _qdoc = quote_tool.doc_name()
             trace_step = {"step": "observation", "tool": QUOTE_CALC, "ok": bool(result.get("ok")),
-                          "sources": ["03-版本配置与价格.md"],
-                          "ranked_sources": ["03-版本配置与价格.md"],
+                          "sources": [_qdoc],
+                          "ranked_sources": [_qdoc],
                           "evidence_ids": ["S1"],
                           "evidence": [{"evidence_id": "S1",
-                                        "source": "03-版本配置与价格.md",
+                                        "source": quote_tool.source(),
                                         "title_path": "确定性报价计算（quote_calc）",
                                         "text": text}]}
             yield {"event": "trace", "steps": [trace_step]}
@@ -979,8 +1183,17 @@ def agent(user_query: str, use_reflection: bool = True, history: list | None = N
             else:
                 yield {"event": "plan", "actions": []}
 
-        # 3) Reflection（关键点覆盖 rubric，最多一轮）
-        if use_reflection and memory_global:
+        # 高风险答案（比价/价格/安全/质保/轮胎/芯片/不可答等）走「分句流水线复核」：
+        # 首轮证据已足够支撑受控回答；为避免生成前的反思 LLM 调用把首字延迟推高，
+        # 高风险路径跳过额外反思检索（后续仍受规则 + LLM 逐句复核，必要时重写/兜底）。
+        high_risk = bool(
+            intent == "compare"
+            or not evidence.items
+            or re.search(r"(多少钱|价格|优惠|落地|保值|轮胎|芯片|换电|自动驾驶)", user_query)
+        )
+
+        # 3) Reflection（关键点覆盖 rubric，最多一轮；高风险路径跳过以降低首字延迟）
+        if use_reflection and memory_global and not high_risk:
             yield {"event": "status", "text": "回顾证据覆盖，进行反思..."}
             with tracer.span("reflection") as sp:
                 action_reflect, rinfo = reflection(user_query, memory_global, history=history,
@@ -1005,7 +1218,8 @@ def agent(user_query: str, use_reflection: bool = True, history: list | None = N
 
         # 4) 生成 + 护栏
         yield {"event": "status", "text": "生成最终回答（逐句校验）..."}
-        prompt = _build_final_prompt(evidence, memory_global, user_query, history, profile, doc_label)
+        prompt = _build_final_prompt(evidence, memory_global, user_query, history, profile, doc_label,
+                                     answer_mode=answer_mode)
         ground_text = _grounding_text(evidence, memory_global, user_query, history, profile)
         grounding = guardrails.Grounding(ground_text, relax_condition=bool(doc_label))
 
@@ -1013,12 +1227,6 @@ def agent(user_query: str, use_reflection: bool = True, history: list | None = N
             return _rewrite_remainder(prefix, bad_sentence, viols, evidence, user_query,
                                       history, profile, doc_label, tracer.usage)
 
-        # 高风险答案（比价/价格/安全/质保/轮胎/芯片/不可答等）走「先生成→规则+LLM复核→再出街」
-        high_risk = bool(
-            intent == "compare"
-            or not evidence.items
-            or re.search(r"(多少钱|价格|优惠|落地|保值|轮胎|芯片|换电|自动驾驶)", user_query)
-        )
         verify_fn = None
         if config.GUARD_LLM_VERIFY:
             def verify_fn(ans):
