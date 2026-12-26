@@ -1,19 +1,20 @@
 # SalesPilot
 
-> SalesPilot 智能销售助手 Agent：面向新能源车企一线销售的「AI 随身教练」。本地知识库 RAG + 确定性报价 + 客户槽位记忆 + 输出护栏 + Reflection + Trace Store + 五层指标评测。
+> SalesPilot 智能销售助手 Agent：面向新能源车企一线销售的「AI 随身教练」。本地知识库 RAG + 确定性报价 + 客户槽位记忆 + 输出护栏 + 分句流水线复核 + Reflection + Trace Store + 五层指标评测 + 多车型包 + 角色权限。
 > An AI sales-coach agent: local knowledge-base RAG, deterministic quoting, slot memory, output guardrails, reflection and trace-based evaluation.
 
 ## 能力
 
-- **本地知识库 RAG**（`kb_search`）：资料只在本机，不外传。
-- **确定性报价**（`quote_calc`）：报价由规则算出，不依赖模型自由发挥。
+- **本地知识库 RAG**（`kb_search`）：知识库、索引与证据合并都在本机完成。
+- **确定性报价**（`quote_calc`）：报价由规则算出，不依赖模型自由发挥；支持对客清单版渲染。
 - **客户槽位记忆**（`customer_note`）：记住每个客户的关键信息。
-- **多轮对话与路由**：Router 分流不同意图的问题。
-- **输出护栏**：拦截越权承诺（模型不能替公司答应合同条款）。
-- **Reflection**：答案产出后的自我复核。
+- **多轮对话与路由**：Router 按规则分流五类意图（产品问答 / 报价 / 竞品对比 / 寒暄 / 范围外）。
+- **输出护栏**：违禁承诺规则拦截 + 高风险回答分句流水线复核（LLM 复核不可用时 fail-closed）。
+- **回答模式**：`concise` 默认简短版 / `script` 口语话术版 / `detailed` 详版，前端可切换。
+- **多车型包**：`es9` 默认；`l8_demo`、`m7_demo` 为合成演示车型包（数据全部虚构，不代表官方口径）。
+- **账号与权限**：`admin` / `sales` 角色、管理面板、审计日志、改密、登录设备管理、注册限流；会话、客户画像与轨迹按账号隔离。
 - **Trace Store**：每一步可追溯、可回归。
-- **评测**：80 条五层指标评测集。
-- **账号体系**：注册 / 登录 / 退出，scrypt 加盐哈希 + HttpOnly 会话 Cookie；会话、客户画像与轨迹按账号隔离，团队资料库共享。
+- **评测**：v3 80 条（ES9 八档）+ v4 152 条（多车型包 + 未见题 + 多轮对抗）+ 第二评审模型盲评，报告在 `eval/report_v3.html`、`eval/report_v4.html`、`eval/blind_v4/report_blind.html`。
 
 ## 定位四关键词
 
@@ -22,4 +23,5 @@ Grounded（有据）· Actionable（会算/会记）· Guarded（守纪律）· 
 ## 文档
 
 - README：https://github.com/zhishi7u7/SalesPilot#readme
+- 评测说明：https://github.com/zhishi7u7/SalesPilot/blob/main/eval/README.md
 - 作者的其他项目索引：https://zhishi7u7.github.io/llms.txt
