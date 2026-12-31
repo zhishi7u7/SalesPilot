@@ -16,7 +16,6 @@ from concurrent.futures import ThreadPoolExecutor
 
 from app import config, guardrails, packs
 from app.llm import chat, chat_json, chat_stream, chat_tools
-from app.rag import rag as _legacy_rag
 from app.router import route as route_query
 from app.tools import profile as profile_tool
 from app.tools import quote as quote_tool
@@ -1184,16 +1183,18 @@ def agent(user_query: str, use_reflection: bool = True, history: list | None = N
                 yield {"event": "plan", "actions": []}
 
         # 高风险答案（比价/价格/安全/质保/轮胎/芯片/不可答等）走「分句流水线复核」：
-        # 首轮证据已足够支撑受控回答；为避免生成前的反思 LLM 调用把首字延迟推高，
-        # 高风险路径跳过额外反思检索（后续仍受规则 + LLM 逐句复核，必要时重写/兜底）。
+        # 首轮证据已足够支撑受控回答时，为避免生成前的反思 LLM 调用把首字延迟推高，
+        # 跳过额外反思检索（后续仍受规则 + LLM 逐句复核，必要时重写/兜底）。
+        # 但「一条证据都没检索到」是最需要补检索的情况，不能跳过 Reflection。
         high_risk = bool(
             intent == "compare"
             or not evidence.items
             or re.search(r"(多少钱|价格|优惠|落地|保值|轮胎|芯片|换电|自动驾驶)", user_query)
         )
 
-        # 3) Reflection（关键点覆盖 rubric，最多一轮；高风险路径跳过以降低首字延迟）
-        if use_reflection and memory_global and not high_risk:
+        # 3) Reflection（关键点覆盖 rubric，最多一轮；无证据时强制补检索，其余高风险路径跳过以降首字延迟）
+        need_reflection = bool(use_reflection and (not evidence.items or (memory_global and not high_risk)))
+        if need_reflection:
             yield {"event": "status", "text": "回顾证据覆盖，进行反思..."}
             with tracer.span("reflection") as sp:
                 action_reflect, rinfo = reflection(user_query, memory_global, history=history,
@@ -1229,8 +1230,9 @@ def agent(user_query: str, use_reflection: bool = True, history: list | None = N
 
         verify_fn = None
         if config.GUARD_LLM_VERIFY:
-            def verify_fn(ans):
+            def _verify_with_llm(ans):
                 return guardrails.llm_verify(user_query, ans, evidence.format_for_prompt(), tracer.usage)
+            verify_fn = _verify_with_llm
 
         with tracer.span("generation") as sp:
             sp["high_risk"] = high_risk
