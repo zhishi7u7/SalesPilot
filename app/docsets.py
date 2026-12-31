@@ -3,8 +3,8 @@
 目录结构
 --------
 data/uploads/
-├── registry.json                # 资料集登记表（唯一元信息源）
 └── <doc_id>/
+    ├── meta.json                # 该资料集的元信息（每份独立，避免并发写竞态）
     ├── source<ext>              # 原始文件（保留，便于追溯与重新解析）
     └── parsed.txt               # 解析后的纯文本
 
@@ -28,10 +28,10 @@ from pathlib import Path
 
 from app import config
 from app.docparse import ParseError, parse_bytes
-from app.rag import ScopedRetriever, chunk_text, _pseudo_embedding, embed_texts, tokenize  # noqa: F401
+from app.rag import ScopedRetriever, _pseudo_embedding, chunk_text, embed_texts
 
 UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR") or (Path(config.DATA_DIR) / "uploads"))
-REGISTRY = UPLOAD_DIR / "registry.json"
+_MIGRATED = False
 
 # doc_id -> ScopedRetriever 缓存（进程内复用，避免每次提问重建 BM25）
 _RETRIEVERS: dict[str, ScopedRetriever] = {}
@@ -56,18 +56,78 @@ def _norm_meta(meta: dict) -> dict:
     """
     return {**meta, "scope": meta.get("scope") or DEFAULT_SCOPE}
 
-def _load_registry() -> dict:
-    if not REGISTRY.exists():
-        return {}
+
+def _write_meta_file(path: Path, meta: dict) -> None:
+    """原子写单份 meta.json：先写临时文件再 os.replace，避免半截 JSON。"""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _migrate_legacy_registry() -> None:
+    """把旧版单文件 registry.json 一次迁移为每份资料独立 meta.json。"""
+    global _MIGRATED
+    if _MIGRATED:
+        return
+    _MIGRATED = True
+    legacy = UPLOAD_DIR / "registry.json"
+    if not legacy.exists():
+        return
     try:
-        return json.loads(REGISTRY.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
+        reg = json.loads(legacy.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return
+    for doc_id, meta in reg.items():
+        mf = _meta_file(doc_id)
+        if not mf.exists():
+            mf.parent.mkdir(parents=True, exist_ok=True)
+            _write_meta_file(mf, _norm_meta(meta))
+    try:
+        legacy.rename(UPLOAD_DIR / "registry.json.migrated")
+    except OSError:
+        pass
+
+
+def _meta_file(doc_id: str) -> Path:
+    return UPLOAD_DIR / doc_id / "meta.json"
+
+
+def _load_registry() -> dict:
+    """汇总所有资料集的元信息（兼容旧版 registry.json 自动迁移）。"""
+    _migrate_legacy_registry()
+    if not UPLOAD_DIR.exists():
         return {}
+    out = {}
+    for mf in UPLOAD_DIR.glob("*/meta.json"):
+        try:
+            out[mf.parent.name] = _norm_meta(json.loads(mf.read_text(encoding="utf-8")))
+        except (json.JSONDecodeError, OSError):
+            continue
+    return out
 
 
-def _save_registry(reg: dict) -> None:
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    REGISTRY.write_text(json.dumps(reg, ensure_ascii=False, indent=2), encoding="utf-8")
+def _save_meta(doc_id: str, meta: dict) -> None:
+    """只写单份资料的元信息，其它资料的并发写入互不干扰。"""
+    mf = _meta_file(doc_id)
+    mf.parent.mkdir(parents=True, exist_ok=True)
+    _write_meta_file(mf, _norm_meta(meta))
+
+
+def _delete_meta(doc_id: str) -> None:
+    """删除单份资料的元信息（含旧版 registry.json 中的残留条目）。"""
+    _meta_file(doc_id).unlink(missing_ok=True)
+    legacy = UPLOAD_DIR / "registry.json"
+    if not legacy.exists():
+        return
+    try:
+        reg = json.loads(legacy.read_text(encoding="utf-8"))
+        if doc_id in reg:
+            reg.pop(doc_id)
+            tmp = legacy.with_name(legacy.name + ".tmp")
+            tmp.write_text(json.dumps(reg, ensure_ascii=False, indent=2), encoding="utf-8")
+            os.replace(tmp, legacy)
+    except (json.JSONDecodeError, OSError):
+        pass
 
 
 def list_docsets(scope: str | None = None) -> list[dict]:
@@ -155,9 +215,7 @@ def _write_meta(doc_id: str, display: str, text: str, chunks: int,
         "uploaded_by": uploaded_by or "",
         "uploaded_by_name": uploaded_by_name or "",
     }
-    reg = _load_registry()
-    reg[doc_id] = meta
-    _save_registry(reg)
+    _save_meta(doc_id, meta)
     return meta
 
 
@@ -177,9 +235,9 @@ def ingest(filename: str, data: bytes, scope: str = DEFAULT_SCOPE,
     (folder / "parsed.txt").write_text(text, encoding="utf-8")
 
     chunks = _index_text(doc_id, display, text)
-    _write_meta(doc_id, display, text, chunks, scope=scope,
-                uploaded_by=uploaded_by, uploaded_by_name=uploaded_by_name)
-    return {"doc_id": doc_id, **_load_registry()[doc_id]}
+    meta = _write_meta(doc_id, display, text, chunks, scope=scope,
+                       uploaded_by=uploaded_by, uploaded_by_name=uploaded_by_name)
+    return {"doc_id": doc_id, **meta}
 
 
 def reindex_docset(doc_id: str) -> dict:
@@ -196,10 +254,10 @@ def reindex_docset(doc_id: str) -> dict:
     (UPLOAD_DIR / doc_id / "parsed.txt").write_text(text, encoding="utf-8")
     chunks = _index_text(doc_id, meta["name"], text)
     # 保留原上传时间与归属，只刷新字数与切块数
-    _write_meta(doc_id, meta["name"], text, chunks,
-                created_at=meta.get("created_at"), scope=meta["scope"],
-                uploaded_by=meta.get("uploaded_by", ""), uploaded_by_name=meta.get("uploaded_by_name", ""))
-    return {"doc_id": doc_id, **_load_registry()[doc_id]}
+    meta = _write_meta(doc_id, meta["name"], text, chunks,
+                       created_at=meta.get("created_at"), scope=meta["scope"],
+                       uploaded_by=meta.get("uploaded_by", ""), uploaded_by_name=meta.get("uploaded_by_name", ""))
+    return {"doc_id": doc_id, **meta}
 
 
 def rename_docset(doc_id: str, new_name: str) -> dict:
@@ -230,11 +288,9 @@ def rename_docset(doc_id: str, new_name: str) -> dict:
         retriever.label = display
         retriever.reload()          # 同步内存里的 _metas，让 keyword_search 立刻返回新名
 
-    reg = _load_registry()
-    if doc_id in reg:
-        reg[doc_id]["name"] = display
-        _save_registry(reg)
-    return {"doc_id": doc_id, **_load_registry()[doc_id]}
+    meta["name"] = display
+    _save_meta(doc_id, meta)
+    return {"doc_id": doc_id, **meta}
 
 
 def delete_docset(doc_id: str) -> bool:
@@ -252,9 +308,7 @@ def delete_docset(doc_id: str) -> bool:
     except Exception as e:  # noqa: BLE001
         print(f"[docsets] 删除集合失败（忽略）: {e}")
     shutil.rmtree(UPLOAD_DIR / doc_id, ignore_errors=True)
-    reg = _load_registry()
-    reg.pop(doc_id, None)
-    _save_registry(reg)
+    _delete_meta(doc_id)
     _RETRIEVERS.pop(doc_id, None)
     return True
 
@@ -275,11 +329,9 @@ def set_scope(doc_id: str, scope: str) -> dict:
     meta = get_docset(doc_id)
     if not meta:
         raise ValueError("资料不存在")
-    reg = _load_registry()
-    if doc_id in reg:
-        reg[doc_id]["scope"] = scope
-        _save_registry(reg)
-    return get_docset(doc_id)
+    meta["scope"] = scope
+    _save_meta(doc_id, meta)
+    return meta
 
 
 def _ensure_chroma() -> None:
