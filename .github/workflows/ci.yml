@@ -22,6 +22,10 @@ jobs:
           cache: pip
       - name: 安装轻量运行依赖（不装本地向量模型）
         run: pip install -r requirements.txt
+      - name: 静态检查（ruff）
+        uses: astral-sh/ruff-action@v3
+        with:
+          args: check .
       - name: 构建临时知识库索引（不依赖工作区 data/chroma）
         env:
           EMBED_PROVIDER: none
@@ -32,7 +36,7 @@ jobs:
           EMBED_PROVIDER: none
           AUTH_ENABLED: "1"
           CHROMA_DIR: ${{ runner.temp }}/sp_chroma
-        run: python -m unittest tests.test_auth tests.test_core tests.test_answer_pipeline tests.test_packs -v
+        run: python -m unittest tests.test_auth tests.test_core tests.test_answer_pipeline tests.test_packs tests.test_chunker tests.test_docparse -v
       - name: 临时实例接口集成测试（临时 DATA_DIR + 临时端口）
         env:
           EMBED_PROVIDER: none

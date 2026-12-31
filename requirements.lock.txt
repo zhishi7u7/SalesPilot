@@ -1,0 +1,9 @@
+# 核心依赖锁定版本（本地可复现安装用；CI 仍安装 requirements.txt 的宽松范围）
+# 生成方式：.venv/bin/python -m pip freeze | grep -E '^(fastapi|uvicorn|chromadb|openai|pypdf|requests)=='
+
+chromadb==1.5.9
+fastapi==0.141.1
+openai==3.13.0
+pypdf==6.18.1
+requests==2.34.2
+uvicorn==0.52.4

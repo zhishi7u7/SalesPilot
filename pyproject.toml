@@ -1,0 +1,21 @@
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+exclude = [".venv", "data", "knowledge_bak_*", "eval/report*.html", "web"]
+
+[tool.ruff.lint]
+# E/F/W：pycodestyle 与 pyflakes；I：导入排序；B：常见 bug 模式
+select = ["E", "F", "W", "I", "B"]
+ignore = [
+    "E501",  # prompt 模板与中文文案行较长，不做硬折行
+    "E402",  # eval/ 与 tests/ 需要先 sys.path.insert 再导入 app
+    "B008",  # FastAPI 依赖注入风格
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]
+"eval/*" = ["B904"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
