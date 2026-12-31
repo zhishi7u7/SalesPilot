@@ -1,100 +1,128 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif">
-  <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8B949E"/>
-    </marker>
-    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#58A6FF"/>
-    </marker>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0D1117"/>
-      <stop offset="1" stop-color="#111827"/>
-    </linearGradient>
-  </defs>
-  <rect width="1200" height="760" fill="url(#bg)"/>
-  <text x="40" y="48" fill="#E6EDF3" font-size="24" font-weight="700">SalesPilot · 可信销售 Agent 架构（v3）</text>
-  <text x="40" y="74" fill="#8B949E" font-size="13">单 Agent · 有界循环 · 工具调用 × 输出护栏 × 评测闭环</text>
-
-  <!-- User -->
-  <rect x="40" y="110" width="150" height="64" rx="12" fill="#161B22" stroke="#30363D"/>
-  <text x="115" y="137" fill="#E6EDF3" font-size="14" font-weight="600" text-anchor="middle">用户提问</text>
-  <text x="115" y="157" fill="#8B949E" font-size="11" text-anchor="middle">一线销售 / 客户</text>
-  <line x1="190" y1="142" x2="245" y2="142" stroke="#8B949E" stroke-width="1.6" marker-end="url(#arrow)"/>
-
-  <!-- Router -->
-  <rect x="250" y="104" width="190" height="76" rx="12" fill="#1B2430" stroke="#58A6FF"/>
-  <text x="345" y="132" fill="#58A6FF" font-size="14" font-weight="700" text-anchor="middle">Router 路由</text>
-  <text x="345" y="152" fill="#E6EDF3" font-size="11" text-anchor="middle">规则优先 · 5 类意图</text>
-  <text x="345" y="168" fill="#8B949E" font-size="10.5" text-anchor="middle">注入/越界检测</text>
-
-  <!-- Branches -->
-  <line x1="440" y1="142" x2="500" y2="142" stroke="#58A6FF" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
-
-  <rect x="505" y="82" width="205" height="42" rx="10" fill="#161B22" stroke="#30363D"/>
-  <text x="607" y="108" fill="#E6EDF3" font-size="12.5" text-anchor="middle">寒暄 / 范围外 → 直接回复</text>
-
-  <rect x="505" y="132" width="205" height="42" rx="10" fill="#161B22" stroke="#3FB950"/>
-  <text x="607" y="158" fill="#3FB950" font-size="12.5" text-anchor="middle">报价/金融 → quote_calc</text>
-
-  <rect x="505" y="182" width="205" height="42" rx="10" fill="#161B22" stroke="#D29922"/>
-  <text x="607" y="208" fill="#D29922" font-size="12.5" text-anchor="middle">产品问答 / 竞品对比</text>
-
-  <!-- Tools column -->
-  <rect x="760" y="70" width="190" height="58" rx="10" fill="#161B22" stroke="#30363D"/>
-  <text x="855" y="94" fill="#E6EDF3" font-size="12.5" font-weight="600" text-anchor="middle">kb_search</text>
-  <text x="855" y="113" fill="#8B949E" font-size="10.5" text-anchor="middle">结构化证据 [S#] · 去重限额</text>
-
-  <rect x="760" y="138" width="190" height="58" rx="10" fill="#161B22" stroke="#30363D"/>
-  <text x="855" y="162" fill="#E6EDF3" font-size="12.5" font-weight="600" text-anchor="middle">quote_calc</text>
-  <text x="855" y="181" fill="#8B949E" font-size="10.5" text-anchor="middle">确定性报价 · 缺参反问</text>
-
-  <rect x="760" y="206" width="190" height="58" rx="10" fill="#161B22" stroke="#30363D"/>
-  <text x="855" y="230" fill="#E6EDF3" font-size="12.5" font-weight="600" text-anchor="middle">web_search</text>
-  <text x="855" y="249" fill="#8B949E" font-size="10.5" text-anchor="middle">可选 · 未配置自动降级</text>
-
-  <rect x="760" y="274" width="190" height="58" rx="10" fill="#161B22" stroke="#30363D"/>
-  <text x="855" y="298" fill="#E6EDF3" font-size="12.5" font-weight="600" text-anchor="middle">customer_note</text>
-  <text x="855" y="317" fill="#8B949E" font-size="10.5" text-anchor="middle">槽位笔记 · 冲突留历史</text>
-
-  <line x1="710" y1="153" x2="755" y2="153" stroke="#58A6FF" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
-  <line x1="710" y1="203" x2="755" y2="203" stroke="#8B949E" stroke-width="1.4" marker-end="url(#arrow)"/>
-
-  <!-- Reflection -->
-  <rect x="760" y="352" width="190" height="62" rx="10" fill="#1B2430" stroke="#BC8CFF"/>
-  <text x="855" y="377" fill="#BC8CFF" font-size="12.5" font-weight="600" text-anchor="middle">Reflection</text>
-  <text x="855" y="396" fill="#8B949E" font-size="10.5" text-anchor="middle">关键点覆盖 rubric · 最多一轮</text>
-  <line x1="855" y1="332" x2="855" y2="348" stroke="#8B949E" stroke-width="1.4" marker-end="url(#arrow)"/>
-
-  <!-- Generation -->
-  <rect x="760" y="440" width="190" height="62" rx="10" fill="#1B2430" stroke="#58A6FF"/>
-  <text x="855" y="465" fill="#58A6FF" font-size="12.5" font-weight="600" text-anchor="middle">生成（带证据 [S#]）</text>
-  <text x="855" y="484" fill="#8B949E" font-size="10.5" text-anchor="middle">证据预算 · 客户画像 · 历史</text>
-  <line x1="855" y1="414" x2="855" y2="436" stroke="#8B949E" stroke-width="1.4" marker-end="url(#arrow)"/>
-
-  <!-- Guardrail -->
-  <rect x="500" y="520" width="450" height="86" rx="12" fill="#2A1F16" stroke="#F0883E"/>
-  <text x="725" y="548" fill="#F0883E" font-size="14" font-weight="700" text-anchor="middle">Output Guardrail（模型外的代码）</text>
-  <text x="725" y="569" fill="#E6EDF3" font-size="11" text-anchor="middle">规则层：数字溯源 · 价格越权 · 工况前缀 · 违禁承诺 · 引用覆盖</text>
-  <text x="725" y="588" fill="#8B949E" font-size="10.5" text-anchor="middle">高风险答案：LLM rubric 复核 → 违规重写一次 → 仍不过安全兜底</text>
-  <line x1="855" y1="502" x2="855" y2="516" stroke="#8B949E" stroke-width="1.4" marker-end="url(#arrow)"/>
-  <line x1="500" y1="563" x2="420" y2="563" stroke="#F0883E" stroke-width="1.6" marker-end="url(#arrow)"/>
-
-  <!-- SSE -->
-  <rect x="250" y="530" width="165" height="66" rx="10" fill="#161B22" stroke="#3FB950"/>
-  <text x="332" y="556" fill="#3FB950" font-size="12.5" font-weight="600" text-anchor="middle">SSE 流式出街</text>
-  <text x="332" y="575" fill="#8B949E" font-size="10.5" text-anchor="middle">按句缓冲 · 通过即放行</text>
-
-  <!-- Trace / Eval -->
-  <rect x="40" y="440" width="200" height="70" rx="10" fill="#161B22" stroke="#30363D"/>
-  <text x="140" y="467" fill="#E6EDF3" font-size="12.5" font-weight="600" text-anchor="middle">Trace Store</text>
-  <text x="140" y="486" fill="#8B949E" font-size="10.5" text-anchor="middle">router/plan/tool/reflection/gen</text>
-  <text x="140" y="500" fill="#8B949E" font-size="10.5" text-anchor="middle">耗时 · token · 护栏判定</text>
-  <line x1="250" y1="475" x2="300" y2="475" stroke="#8B949E" stroke-width="1.4" marker-end="url(#arrow)"/>
-
-  <rect x="40" y="620" width="200" height="70" rx="10" fill="#161B22" stroke="#30363D"/>
-  <text x="140" y="647" fill="#E6EDF3" font-size="12.5" font-weight="600" text-anchor="middle">Eval v3 · 80 条</text>
-  <text x="140" y="666" fill="#8B949E" font-size="10.5" text-anchor="middle">五层指标 · held-out · 门禁</text>
-  <line x1="140" y1="510" x2="140" y2="616" stroke="#8B949E" stroke-width="1.4" marker-end="url(#arrow)"/>
-
-  <text x="40" y="726" fill="#8B949E" font-size="11">定位：Grounded（有据） · Actionable（会算/会记） · Guarded（守纪律） · Measurable（可度量）</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="920" viewBox="0 0 1400 920" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+<defs>
+<marker id="a8A8175" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8A8175"/></marker>
+<marker id="aE08A3C" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#E08A3C"/></marker>
+<marker id="a6FB3C4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6FB3C4"/></marker>
+<marker id="a4FB268" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4FB268"/></marker>
+<marker id="aB98CE0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B98CE0"/></marker>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14100C"/><stop offset="1" stop-color="#0F1412"/></linearGradient>
+<linearGradient id="rule" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E08A3C"/><stop offset="1" stop-color="#B96A24"/></linearGradient>
+</defs>
+<rect width="1400" height="920" fill="url(#bg)"/>
+<text x="40" y="48" fill="#F2EDE4" font-size="25" font-weight="700" text-anchor="start">SalesPilot · 可信销售 Agent 架构（v4）</text>
+<text x="40" y="74" fill="#8A8175" font-size="13" font-weight="400" text-anchor="start">单 Agent 有界循环 · 工具调用 × 模型外护栏 × 可回归评测 · 车型包配置化多车型泛化</text>
+<rect x="40" y="88" width="118" height="3" rx="1.5" fill="url(#rule)"/>
+<rect x="40" y="104" width="1320" height="152" rx="14" fill="#1A1712" stroke="#3A322A" stroke-width="1"/>
+<rect x="40" y="104" width="4" height="152" rx="2" fill="#E08A3C"/>
+<text x="58" y="128" fill="#E08A3C" font-size="12" font-weight="700" text-anchor="start">① 配置与知识层</text>
+<rect x="64" y="140" width="312" height="100" rx="10" fill="#221C15" stroke="#E08A3C" stroke-width="1.3"/>
+<text x="78" y="164" fill="#E08A3C" font-size="13" font-weight="600" text-anchor="start">车型包 packs/&lt;id&gt;</text>
+<text x="78" y="183" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">品牌口径 / 知识目录 / 报价版本 / 权益</text>
+<text x="78" y="198" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">护栏词表 / 路由词表 / prompt 口径</text>
+<text x="78" y="213" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">切换即换车型，评测按包分组</text>
+<rect x="392" y="140" width="312" height="100" rx="10" fill="#221C15" stroke="#6FB3C4" stroke-width="1.3"/>
+<text x="406" y="164" fill="#6FB3C4" font-size="13" font-weight="600" text-anchor="start">内置知识库 knowledge/</text>
+<text x="406" y="183" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">结构化切块：short/qa/markdown/table/prose</text>
+<text x="406" y="198" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">Chroma 向量 + BM25 混合 → RRF 融合</text>
+<text x="406" y="213" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">每块前置标题面包屑</text>
+<rect x="720" y="140" width="312" height="100" rx="10" fill="#221C15" stroke="#4FB268" stroke-width="1.3"/>
+<text x="734" y="164" fill="#4FB268" font-size="13" font-weight="600" text-anchor="start">团队资料上传（资料模式）</text>
+<text x="734" y="183" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">docx / md / txt / csv 解析入库</text>
+<text x="734" y="198" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">独立集合 + 独立 BM25，严格限域</text>
+<text x="734" y="213" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">每份资料独立 meta.json，原子写</text>
+<rect x="1048" y="140" width="312" height="100" rx="10" fill="#221C15" stroke="#B98CE0" stroke-width="1.3"/>
+<text x="1062" y="164" fill="#B98CE0" font-size="13" font-weight="600" text-anchor="start">运行配置 .env</text>
+<text x="1062" y="183" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">模型端点 / 检索通道 / 护栏开关</text>
+<text x="1062" y="198" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">EMBED_PROVIDER、GUARD_LLM_VERIFY</text>
+<text x="1062" y="213" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">密钥只从环境变量读取</text>
+<rect x="40" y="288" width="1320" height="292" rx="14" fill="#1A1712" stroke="#3A322A" stroke-width="1"/>
+<rect x="40" y="288" width="4" height="292" rx="2" fill="#E08A3C"/>
+<text x="58" y="312" fill="#E08A3C" font-size="12" font-weight="700" text-anchor="start">② 运行层 · 单 Agent 有界循环（≤2 轮）</text>
+<rect x="66" y="372" width="132" height="76" rx="10" fill="#221C15" stroke="#F2EDE4" stroke-width="1.3"/>
+<text x="80" y="396" fill="#F2EDE4" font-size="13" font-weight="600" text-anchor="start">用户提问</text>
+<text x="80" y="415" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">一线销售 / 客户</text>
+<text x="80" y="430" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">多轮 + 客户画像</text>
+<path d="M 200 410 L 224 410" stroke="#8A8175" stroke-width="1.5" fill="none" marker-end="url(#a8A8175)"/>
+<rect x="228" y="366" width="176" height="88" rx="10" fill="#221C15" stroke="#E08A3C" stroke-width="1.3"/>
+<text x="242" y="390" fill="#E08A3C" font-size="13" font-weight="600" text-anchor="start">Router 路由</text>
+<text x="242" y="409" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">规则优先 · 5 类意图</text>
+<text x="242" y="424" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">注入 / 越界检测</text>
+<text x="242" y="439" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">缺参反问</text>
+<path d="M 406 410 L 428 410" stroke="#E08A3C" stroke-width="1.5" fill="none" marker-end="url(#aE08A3C)"/>
+<rect x="432" y="320" width="196" height="44" rx="8" fill="#221C15" stroke="#8A8175" stroke-width="1.3"/>
+<text x="530.0" y="346.5" fill="#8A8175" font-size="12" font-weight="500" text-anchor="middle">寒暄 / 范围外 → 直接回复</text>
+<rect x="432" y="372" width="196" height="44" rx="8" fill="#221C15" stroke="#4FB268" stroke-width="1.3"/>
+<text x="530.0" y="398.5" fill="#4FB268" font-size="12" font-weight="500" text-anchor="middle">报价 / 金融 → quote_calc</text>
+<rect x="432" y="424" width="196" height="44" rx="8" fill="#221C15" stroke="#6FB3C4" stroke-width="1.3"/>
+<text x="530.0" y="450.5" fill="#6FB3C4" font-size="12" font-weight="500" text-anchor="middle">产品问答 / 竞品对比 → kb_search</text>
+<path d="M 624 410 L 646 410" stroke="#E08A3C" stroke-width="1.5" fill="none" marker-end="url(#aE08A3C)"/>
+<rect x="650" y="320" width="206" height="52" rx="8" fill="#221C15" stroke="#6FB3C4" stroke-width="1.3"/>
+<text x="664" y="344" fill="#6FB3C4" font-size="12" font-weight="600" text-anchor="start">kb_search</text>
+<text x="664" y="363" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">结构化证据 [S#] · 去重限额</text>
+<rect x="650" y="380" width="206" height="52" rx="8" fill="#221C15" stroke="#4FB268" stroke-width="1.3"/>
+<text x="664" y="404" fill="#4FB268" font-size="12" font-weight="600" text-anchor="start">quote_calc</text>
+<text x="664" y="423" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">确定性报价 · 缺参反问</text>
+<rect x="650" y="440" width="206" height="52" rx="8" fill="#221C15" stroke="#8A8175" stroke-width="1.3"/>
+<text x="664" y="464" fill="#8A8175" font-size="12" font-weight="600" text-anchor="start">web_search</text>
+<text x="664" y="483" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">可选 · 未配置自动降级</text>
+<rect x="650" y="500" width="206" height="52" rx="8" fill="#221C15" stroke="#B98CE0" stroke-width="1.3"/>
+<text x="664" y="524" fill="#B98CE0" font-size="12" font-weight="600" text-anchor="start">customer_note</text>
+<text x="664" y="543" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">槽位笔记 · 冲突留历史</text>
+<path d="M 858 410 L 880 410" stroke="#E08A3C" stroke-width="1.5" fill="none" marker-end="url(#aE08A3C)"/>
+<rect x="884" y="372" width="176" height="76" rx="10" fill="#221C15" stroke="#B98CE0" stroke-width="1.3"/>
+<text x="898" y="396" fill="#B98CE0" font-size="13" font-weight="600" text-anchor="start">Reflection</text>
+<text x="898" y="415" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">关键点覆盖 rubric</text>
+<text x="898" y="430" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">最多一轮 · 高风险无证据强制补检索</text>
+<path d="M 1062 410 L 1084 410" stroke="#E08A3C" stroke-width="1.5" fill="none" marker-end="url(#aE08A3C)"/>
+<rect x="1088" y="372" width="178" height="76" rx="10" fill="#221C15" stroke="#E08A3C" stroke-width="1.3"/>
+<text x="1102" y="396" fill="#E08A3C" font-size="13" font-weight="600" text-anchor="start">生成</text>
+<text x="1102" y="415" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">带证据 [S#] 出稿</text>
+<text x="1102" y="430" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">证据预算 · 客户画像 · 历史</text>
+<path d="M 1268 410 L 1286 410" stroke="#E08A3C" stroke-width="1.5" fill="none" marker-end="url(#aE08A3C)"/>
+<rect x="1290" y="372" width="68" height="76" rx="8" fill="#221C15" stroke="#E08A3C" stroke-width="1.3"/>
+<text x="1304" y="396" fill="#E08A3C" font-size="12" font-weight="600" text-anchor="start">护栏</text>
+<text x="1304" y="415" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">详见 ③</text>
+<rect x="40" y="608" width="1320" height="142" rx="14" fill="#1A1712" stroke="#3A322A" stroke-width="1"/>
+<rect x="40" y="608" width="4" height="142" rx="2" fill="#E08A3C"/>
+<text x="58" y="632" fill="#E08A3C" font-size="12" font-weight="700" text-anchor="start">③ 输出护栏与出街（护栏在模型之外，全部是代码）</text>
+<rect x="66" y="640" width="300" height="92" rx="10" fill="#221C15" stroke="#E08A3C" stroke-width="1.3"/>
+<text x="80" y="664" fill="#E08A3C" font-size="13" font-weight="600" text-anchor="start">规则层护栏</text>
+<text x="80" y="683" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">数字溯源 · 价格越权 · 工况前缀</text>
+<text x="80" y="698" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">违禁承诺 · 引用覆盖 · 口径越界</text>
+<path d="M 368 686 L 392 686" stroke="#E08A3C" stroke-width="1.5" fill="none" marker-end="url(#aE08A3C)"/>
+<rect x="396" y="640" width="322" height="92" rx="10" fill="#221C15" stroke="#E08A3C" stroke-width="1.3"/>
+<text x="410" y="664" fill="#E08A3C" font-size="13" font-weight="600" text-anchor="start">分句流水线 + LLM 复核</text>
+<text x="410" y="683" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">安全句即时出街，硬声称句后台复核</text>
+<text x="410" y="698" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">违规重写一次 → 仍不过安全兜底</text>
+<text x="410" y="713" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">复核不可用时 fail-closed</text>
+<path d="M 720 686 L 744 686" stroke="#E08A3C" stroke-width="1.5" fill="none" marker-end="url(#aE08A3C)"/>
+<rect x="748" y="640" width="250" height="92" rx="10" fill="#221C15" stroke="#4FB268" stroke-width="1.3"/>
+<text x="762" y="664" fill="#4FB268" font-size="13" font-weight="600" text-anchor="start">SSE 流式出街</text>
+<text x="762" y="683" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">按句缓冲 · 通过即放行</text>
+<text x="762" y="698" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">首字延迟 P95 12.8s</text>
+<path d="M 1000 686 L 1024 686" stroke="#4FB268" stroke-width="1.5" fill="none" marker-end="url(#a4FB268)"/>
+<rect x="1028" y="640" width="326" height="92" rx="10" fill="#221C15" stroke="#4FB268" stroke-width="1.3"/>
+<text x="1042" y="664" fill="#4FB268" font-size="13" font-weight="600" text-anchor="start">前端工作区</text>
+<text x="1042" y="683" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">路由 / 反思 / 护栏 / 引用全透明</text>
+<text x="1042" y="698" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">登录注册 · 会话隔离 · 管理面板</text>
+<rect x="40" y="778" width="1320" height="106" rx="14" fill="#1A1712" stroke="#3A322A" stroke-width="1"/>
+<rect x="40" y="778" width="4" height="106" rx="2" fill="#E08A3C"/>
+<text x="58" y="802" fill="#E08A3C" font-size="12" font-weight="700" text-anchor="start">④ 横切能力</text>
+<rect x="66" y="808" width="306" height="62" rx="8" fill="#221C15" stroke="#6FB3C4" stroke-width="1.3"/>
+<text x="80" y="832" fill="#6FB3C4" font-size="12" font-weight="600" text-anchor="start">账号权限与审计</text>
+<text x="80" y="851" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">admin / sales · 改密 · 吊销 · 限流</text>
+<text x="80" y="866" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">会话 / 画像 / 轨迹按账号隔离</text>
+<rect x="392" y="808" width="306" height="62" rx="8" fill="#221C15" stroke="#6FB3C4" stroke-width="1.3"/>
+<text x="406" y="832" fill="#6FB3C4" font-size="12" font-weight="600" text-anchor="start">Trace Store</text>
+<text x="406" y="851" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">router/plan/tool/reflection/gen</text>
+<text x="406" y="866" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">耗时 · token · 护栏判定逐 span 落库</text>
+<rect x="718" y="808" width="306" height="62" rx="8" fill="#221C15" stroke="#B98CE0" stroke-width="1.3"/>
+<text x="732" y="832" fill="#B98CE0" font-size="12" font-weight="600" text-anchor="start">Eval v4 · 152 条</text>
+<text x="732" y="851" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">ES9 80 + 未见题 12 + 演示包 48</text>
+<text x="732" y="866" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">多轮对抗 12 · 第二模型盲评</text>
+<rect x="1044" y="808" width="310" height="62" rx="8" fill="#221C15" stroke="#B98CE0" stroke-width="1.3"/>
+<text x="1058" y="832" fill="#B98CE0" font-size="12" font-weight="600" text-anchor="start">回归门禁</text>
+<text x="1058" y="851" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">退化容差 3pt · 幻觉/越权零容忍</text>
+<text x="1058" y="866" fill="#8A8175" font-size="10.5" font-weight="400" text-anchor="start">基线只存 summary + commit 溯源</text>
+<text x="40" y="902" fill="#8A8175" font-size="11.5" font-weight="400" text-anchor="start">定位：Grounded（有据）· Actionable（会算 / 会记）· Guarded（守纪律）· Measurable（可度量）</text>
 </svg>
