@@ -1,5 +1,7 @@
 """PPT 版面体检：检查形状越界 + 文本框容量是否够。"""
-import glob, re, sys, xml.etree.ElementTree as ET
+import glob
+import re
+import xml.etree.ElementTree as ET
 
 NS = {
     "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
