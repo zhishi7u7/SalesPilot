@@ -1,0 +1,53 @@
+# 更新日志
+
+本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式，按时间倒序记录对用户可见的变更。
+
+## [Unreleased]
+
+### Added
+- `pyproject.toml` + `.pre-commit-config.yaml`：引入 ruff 静态检查与格式化，CI 增加 lint 步骤。
+- `LICENSE`、`CHANGELOG.md`、`requirements.lock.txt`：补齐开源仓库合规信息与可复现依赖版本。
+- 新增 `tests/test_chunker.py`、`tests/test_docparse.py`，覆盖结构化切块策略路由与 Word/CSV 解析边界。
+- `Dockerfile` + `docker-compose.yml` + `.dockerignore`：容器化部署（默认 BM25 通道不下载模型，数据走 volume）。
+- `scripts/build_architecture_svg.py`：架构图改为脚本生成（改架构改代码，不手改 SVG）。
+- `scripts/presentation/`：项目汇报 PPT 生成与版面体检工具从 `scripts/` 隔离到独立子目录，明确标注为演示用、非运行依赖。
+
+### Removed
+- `eval/run_eval.py`、`eval/rescore.py`：v1/v2 历史评测脚本。**它们会真实调用 LLM**，留在仓库里容易被误跑白烧额度，且与当前 v3/v4 流程不兼容；v1/v2 的评测集与结果产物仍保留作演进留痕。
+- `web/format-demo.html`：改版前的排版对比页，已被新视觉体系取代且全项目零引用。
+
+### Changed
+- README 4 张界面截图按新视觉体系重拍（走真实登录流程与真实数据库内容），架构图从 v3 升级到 v4。
+- `eval/README.md` 与 README 目录结构补充 v1/v2 历史产物说明与 `scripts/presentation/` 定位。
+- `EMBED_PROVIDER` 默认值统一为 `none`（与 `.env.example`、README、CI 一致），避免首次启动意外下载本地向量模型。
+- `README.md` / `llms.txt` 配置说明同步；护栏 docstring 明确 "函数 fail-open、流水线 fail-closed" 的两层语义。
+- 高风险路径在「一条证据都没检索到」时不再跳过 Reflection，强制补检索一轮。
+- 资料集登记表 `registry.json` 改为每份资料独立 `meta.json`，消除并发上传时的整表覆写竞态。
+- 前端视觉体系升级为「展台精密仪表」风格：琥珀铜强调色、等宽数字、入场/流式/状态动效与无障碍补齐。
+
+## [v4] - 2026-12-26
+
+### Added
+- 车型包配置化：新增 `l8_demo`、`m7_demo` 合成演示包（全部数据虚构、非官方口径），支持按包切换与分组评测。
+- v4 评测集 152 条（ES9 80 + 未见题 12 + 演示包各 24 + 多轮对抗 12）与第二评审模型盲评。
+- 角色权限体系：`admin`/`sales`、管理面板、审计日志、改密与设备吊销、注册 IP 限流、登录失败节流；会话/画像/轨迹按账号隔离。
+- 回答模式 `concise` / `script` / `detailed`，前端可切换。
+- `llms.txt` 供 AI 检索与引用。
+
+### Changed
+- 输出护栏升级为「分句流水线复核」：安全句即时出街，硬声称句后台 LLM 复核并行、按原顺序放行，复核不可用时 fail-closed。
+- 证据层启用同来源合并（`merge_hits_by_source`），来源级召回不变、context precision 提升。
+- CI 后端测试自包含：临时 `DATA_DIR` + 临时索引，不依赖工作区运行数据。
+
+## [v3] - 2026-09-30
+
+### Added
+- 结构化自适应切块（`app/chunker.py`）：按文档形态路由 short/qa/markdown/table/prose 五路策略，每块前置标题面包屑。
+- 混合检索（向量 + BM25 + RRF 融合）、Reflection 补检索、Trace Store 逐 span 落库。
+- 确定性报价计算器 `quote_calc`：LLM 只抽参数，数字由规则算出；0 首付不编造利率与月供。
+- 客户槽位记忆 `customer_note`（规则优先、LLM 兜底、冲突留历史）。
+- 资料模式：上传 `.docx`/`.md`/`.txt`/`.csv`，独立 Chroma 集合 + 独立 BM25 索引，严格限定资料范围。
+- v3 评测集 80 条八档、五层指标与回归门禁。
+
+### Fixed
+- 旧固定滑窗切块导致 84% 的块无标题上下文、23% 语料重复；新切块器实测召回显著提升。

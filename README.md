@@ -87,11 +87,25 @@ PORT=8010 ./start.sh
 
 首次打开会进入登录 / 注册页：没有账号先「注册」，注册成功后自动登录；升级前已有的本地会话与轨迹由**首个注册账号**自动认领。
 
+### Docker 部署（可选，一条命令）
+
+```bash
+cp .env.example .env        # 填好 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
+docker compose up -d --build
+docker compose logs -f      # 看启动日志（首次会建索引）
+docker compose down         # 停止
+```
+
+镜像默认走 **BM25 通道**（`EMBED_PROVIDER=none`），不下载本地向量模型；
+会话 / 客户画像 / 上传资料 / 向量库都落在名为 `salespilot-data` 的 volume 里，重建镜像不丢数据。
+若部署到公网，请在前面挂 HTTPS 反代并设 `AUTH_COOKIE_SECURE=1`。
+
 测试与评测：
 
 ```bash
-# 后端单元测试（51 项，不调用 LLM）：核心/护栏/流水线/车型包/账号权限
-./.venv/bin/python -m unittest tests.test_core tests.test_answer_pipeline tests.test_packs tests.test_auth -v
+# 后端单元测试（66 项，不调用 LLM）：核心/护栏/流水线/车型包/账号权限/切块/文档解析
+./.venv/bin/python -m unittest tests.test_core tests.test_answer_pipeline tests.test_packs \
+    tests.test_auth tests.test_chunker tests.test_docparse -v
 # 临时实例接口集成测试（临时 DATA_DIR + 临时端口，覆盖 403/200、审计、禁用 401、改密/重置吊销、注册 429）
 ./.venv/bin/python -m unittest tests.test_integration -v
 # 真实 Chrome E2E（管理员面板 + 改密流程；临时实例，不碰真实库）
@@ -449,14 +463,18 @@ v2 的两处改造：规划与反思改用原生 function calling；生成 promp
 │   ├── test_auth.py              # 13 项账号/角色/管理员/审计/改密/设备/限流/迁移测试
 │   ├── test_answer_pipeline.py   # 8 项回答模式 + 硬声称识别 + 分句流水线护栏测试
 │   ├── test_packs.py             # 5 项车型包兼容与演示包隔离测试
+│   ├── test_chunker.py           # 7 项结构化切块策略路由与边界测试
+│   ├── test_docparse.py          # 8 项文档解析与资料元信息隔离/迁移测试
 │   ├── test_integration.py       # 1 项临时实例接口集成测试（真实 HTTP，覆盖全 RBAC 流程）
 │   ├── e2e_chrome.py             # 真实 Chrome E2E（管理员面板 + 改密，15 项断言）
 │   ├── ui_smoke.mjs              # 前端冒烟：历史/流式/Markdown（45 项）
 │   ├── ui_smoke_docs.mjs         # 前端冒烟：资料库全套交互（124 项）
 │   ├── ui_smoke_auth.mjs         # 前端冒烟：登录/注册/退出/会话过期（52 项）
 │   └── ui_smoke_rbac.mjs         # 前端冒烟：管理员面板/账号安全/回答模式/复制纯文本/引用折叠（38 项）
-├── eval/
-│   ├── eval_set_v3.json          # ES9 80 条八档评测集（保留可复跑）
+    ├── eval/
+    │   ├── eval_set.json / eval_set_v2.json / results.json / results_v1_baseline.json / results_v2.json
+    │   │                             # v1/v2 历史迭代记录（评测脚本已移除，产物保留作演进留痕）
+    │   ├── eval_set_v3.json          # ES9 80 条八档评测集（保留可复跑）
 │   ├── eval_set_v4.json          # 多车型包 152 条（ES9 80 + 未见题 12 + L8/M7 各 24 + 多轮对抗 12）
 │   ├── run_eval_v3.py            # 单车型包评测执行器 + 五层指标 + 可用性门禁 + HTML 报告
 │   ├── run_eval_v4.py            # 多车型包分组评测 + 按包汇总 + 报告
@@ -465,19 +483,25 @@ v2 的两处改造：规划与反思改用原生 function calling；生成 promp
 │   ├── results_v3.json / report_v3.html / baseline_v3.json
 │   ├── results_v4.json / report_v4.html / baseline_v4.json
 │   └── blind_v4/                 # 盲评包、盲评 key、LLM 盲评结果与报告
-├── scripts/
-│   ├── build_index.py            # 建索引（支持 SALES_PACK 环境变量）
-│   ├── retrieval_bench.py        # 检索层基准（逐块证据 vs 同来源合并；支持 --pack）
-│   └── make_ppt.js / pptx_layout_check.py
-├── .github/workflows/ci.yml      # CI：后端单测 + 临时实例集成 + 前端 jsdom 冒烟；LLM 评测手动 secrets 触发
-├── docs/
-│   ├── architecture.svg          # 架构图
-│   └── screenshots/              # README 界面截图（登录 / 工作区问答 / 报价 / 管理员面板）
-├── server.py                     # FastAPI + SSE + 资料/会话/轨迹/画像/账号/管理员/审计 API
-├── start.sh / stop.sh            # 一键启动（PORT 可配、端口占用检查）
-├── requirements.txt              # 轻量运行依赖（CI 可安装）
-├── requirements-embed.txt        # 可选本地向量依赖
-└── README.md
+    ├── scripts/
+    │   ├── build_index.py            # 建索引（支持 SALES_PACK 环境变量）
+    │   ├── retrieval_bench.py        # 检索层基准（逐块证据 vs 同来源合并；支持 --pack）
+    │   ├── build_architecture_svg.py # 架构图生成脚本（改架构改这里，别手改 SVG）
+    │   └── presentation/             # 对外汇报 PPT 生成与版面体检（仅演示用，非运行依赖）
+    ├── .github/workflows/ci.yml      # CI：后端单测 + 临时实例集成 + 前端 jsdom 冒烟；LLM 评测手动 secrets 触发
+    ├── docs/
+    │   ├── architecture.svg          # 架构图
+    │   └── screenshots/              # README 界面截图（登录 / 工作区问答 / 报价 / 管理员面板）
+    ├── server.py                     # FastAPI + SSE + 资料/会话/轨迹/画像/账号/管理员/审计 API
+    ├── start.sh / stop.sh            # 一键启动（PORT 可配、端口占用检查）
+    ├── Dockerfile / docker-compose.yml  # 容器化部署（BM25 通道，数据走 volume）
+    ├── requirements.txt              # 轻量运行依赖（CI 可安装）
+    ├── requirements-embed.txt        # 可选本地向量依赖
+    ├── requirements.lock.txt         # 核心依赖锁定版本（本地可复现安装）
+    ├── pyproject.toml                # ruff 配置（lint + format）
+    ├── CHANGELOG.md                  # 版本演进记录
+    ├── LICENSE                       # MIT
+    └── README.md
 ```
 
 ---

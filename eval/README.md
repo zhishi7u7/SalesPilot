@@ -2,6 +2,8 @@
 
 当前主评测：**v3**（`eval_set_v3.json`，ES9 80 条八档，保留可复跑）与 **v4**（`eval_set_v4.json`，多车型包 152 条）。历史 v1/v2（20 条四档）保留作迭代记录。
 
+> v1/v2 的评测集与结果产物（`eval_set.json` / `eval_set_v2.json` / `results*.json` / `report_v1*.html` / `report_v2.html`）保留在仓库里作演进留痕，但**对应的 v1 执行脚本已移除**——那套脚本会真实调用 LLM，留着容易被误跑、白烧额度，且与当前 v3/v4 流程不兼容。当前唯一入口是下面这三个脚本。
+
 ## 跑法
 
 ```bash
@@ -25,6 +27,8 @@
 ```
 
 产物：`eval/results_v3.json`（原始结果）、`eval/report_v3.html`（可视化报告）、`eval/baseline_v3.json`（门禁基线）。
+
+> **基线口径**：`baseline_v3.json` / `baseline_v4.json` 只保存汇总指标（`summary`）与来源标记（`meta.source_results`、`meta.source_commit`），不再复制逐题结果明细。门禁含义是「与基线相比不退化」，而非「复现同一份结果」；要独立复现逐题结果请重新运行评测脚本。
 
 ## 评测 v4：多车型包 + 未见题 + 多轮对抗
 
