@@ -198,6 +198,8 @@ console.log('\n[4] 注册成功 → 自动进入工作区');
   check('进入后加载了会话列表', calls.some(c => c.url === '/api/conversations'));
   check('进入后加载了资料列表', calls.some(c => c.url === '/api/uploads'));
   check('欢迎页已渲染', $$(doc, '.welcome .card').length === 4);
+  // jsdom 的 scrollHeight 恒为 0：autoGrow 不能把输入框写成 0px，否则占位文字会被裁切
+  check('输入框高度未被写成 0px', $('#query').style.height !== '0px', `style.height=${$('#query').style.height}`);
   check('会话已建立', state.session && state.session.username === 'newuser');
   check('无渲染错误', errors.length === 0, errors.join(' | '));
 }
@@ -249,6 +251,23 @@ console.log('\n[7] 业务接口 401 → 自动回登录页');
   await tick(180);
   check('回到登录页', !$('#authView').hidden && $('#app').hidden);
   check('提示登录已过期', !$('#authMsg').hidden && $('#authMsg').textContent.includes('登录已过期'));
+  check('无渲染错误', errors.length === 0, errors.join(' | '));
+}
+
+/* ================= 用例 8：退出后重新登录 → 欢迎页仍在 ================= */
+console.log('\n[8] 退出后重新登录 → 欢迎页仍在');
+{
+  const { window, doc, errors } = await boot({ session: USER });
+  click(window, $('#btnLogout'));
+  await tick(120);
+  check('退出后 chat 已清空', $('#chat').children.length === 0);
+  setVal(window, $('#authUsername'), 'newuser');
+  setVal(window, $('#authPassword'), 'abc12345');
+  submit(window, $('#authForm'));
+  await tick(160);
+  check('重新登录成功', !$('#app').hidden && $('#authView').hidden);
+  check('欢迎页重新渲染（4 张快捷卡片）', $$(doc, '.welcome .card').length === 4);
+  check('输入框高度未被写成 0px', $('#query').style.height !== '0px', `style.height=${$('#query').style.height}`);
   check('无渲染错误', errors.length === 0, errors.join(' | '));
 }
 

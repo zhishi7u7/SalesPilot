@@ -16,6 +16,10 @@
 - `eval/run_eval.py`、`eval/rescore.py`：v1/v2 历史评测脚本。**它们会真实调用 LLM**，留在仓库里容易被误跑白烧额度，且与当前 v3/v4 流程不兼容；v1/v2 的评测集与结果产物仍保留作演进留痕。
 - `web/format-demo.html`：改版前的排版对比页，已被新视觉体系取代且全项目零引用。
 
+### Fixed
+- 登录后输入框被压成一条缝、占位文字被裁切：`autoGrow()` 在 `#app` 仍处于 `hidden`（`display:none`）时量到 `scrollHeight=0`，把高度写死成 `0px` 后没有再量过。现在 `#app` 隐藏时不写高度，`enterWorkspace()` 里补一次自动增高。
+- 退出登录 / 会话过期后重新登录，欢迎页（「你好，我是 SalesPilot」+ 4 张快捷卡片）不显示：`doLogout()` 与 401 处理会清空 `#chat`，重新进入工作区时没有重新渲染。现在 `enterWorkspace()` 与 `restoreLastConversation()` 会在没有可恢复会话时补回欢迎页。
+
 ### Changed
 - README 4 张界面截图按新视觉体系重拍（走真实登录流程与真实数据库内容），架构图从 v3 升级到 v4。
 - `eval/README.md` 与 README 目录结构补充 v1/v2 历史产物说明与 `scripts/presentation/` 定位。

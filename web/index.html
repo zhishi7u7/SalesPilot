@@ -1816,8 +1816,8 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
   async function restoreLastConversation() {
     let last = null;
     try { last = localStorage.getItem('sp-last-conv'); } catch (e) {}
-    if (!last) return;
-    if (!state.conversations.some(c => c.id === last)) { rememberConv(null); return; }
+    if (!last) { renderWelcomeIfEmpty(); return; }
+    if (!state.conversations.some(c => c.id === last)) { rememberConv(null); renderWelcomeIfEmpty(); return; }
     await openConversation(last);
   }
 
@@ -1876,6 +1876,16 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
   }
 
   /* ---------------- 欢迎页 ---------------- */
+  // 退出登录与 401 过期都会清空 #chat；重新进入工作区时若没有任何内容，
+  // 就把欢迎页补回来（有历史会话由 restoreLastConversation 负责打开）。
+  function renderWelcomeIfEmpty() {
+    if (state.currentId || chat.children.length) return;
+    renderWelcome();
+    // 从旧会话退出再登录时，标题栏还留着上一个会话的标题，这里一并复位
+    $('#convTitle').textContent = '新对话';
+    $('#convSub').textContent = state.brand;
+  }
+
   function renderWelcome() {
     const wrap = document.createElement('div');
     wrap.className = 'welcome';
@@ -2164,6 +2174,10 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
   /* ---------------- 发送 / 流式接收 ---------------- */
   function autoGrow() {
     queryEl.style.height = 'auto';
+    // #app 还处于 hidden（display:none）时 scrollHeight 恒为 0，
+    // 此时写 0px 会把输入框压成一条缝、占位文字被裁切。
+    // 交回给 rows=1 的自然高度，等 enterWorkspace 里再量一次。
+    if (!queryEl.scrollHeight) { queryEl.style.height = ''; return; }
     queryEl.style.height = Math.min(queryEl.scrollHeight, 168) + 'px';
   }
   function refreshSendBtn() {
@@ -2370,6 +2384,10 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     renderUserBox();
     workspaceEntered = true;
     loadUploads();
+    // #app 刚脱离 hidden，现在才能量到真实 scrollHeight（init 时量到的是 0）
+    autoGrow();
+    // 退出登录 / 401 过期都会清空 #chat，重新进入时得把欢迎页补回来
+    renderWelcomeIfEmpty();
     loadConversations().then(restoreLastConversation);
     queryEl.focus();
   }
