@@ -22,8 +22,9 @@ BASE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE))
 sys.path.insert(0, str(BASE / "eval"))
 
+from run_eval_v3 import build_report, check_gate, run_one, summarize, write_baseline  # noqa: E402
+
 from app import config, packs, rag  # noqa: E402
-from run_eval_v3 import build_report, check_gate, run_one, summarize  # noqa: E402
 
 EVAL_DIR = BASE / "eval"
 PACK_ORDER = ["es9", "l8_demo", "m7_demo"]
@@ -185,7 +186,7 @@ def main():
     print(f"\n总耗时 {time.time()-t_start:.0f}s，结果: {args.out}，报告: {args.report}", flush=True)
 
     if args.update_baseline:
-        bp.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+        write_baseline(out, bp, Path(args.out))
         print(f"基线已写入 {bp}", flush=True)
 
     if args.gate:

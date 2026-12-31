@@ -15,6 +15,7 @@ import argparse
 import json
 import re
 import statistics
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -23,10 +24,11 @@ BASE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE))
 sys.path.insert(0, str(BASE / "eval"))
 
+from judge import judge, llm_judge  # noqa: E402
+
 from app import config, guardrails, packs  # noqa: E402
 from app.agent import agent  # noqa: E402
 from app.trace import get_trace  # noqa: E402
-from judge import judge, llm_judge  # noqa: E402
 
 EVAL_DIR = BASE / "eval"
 FACT_TIERS = {"简单题", "复合题", "多跳题", "多轮指代题", "报价计算题", "资料模式题"}
@@ -342,6 +344,31 @@ def summarize(results: list[dict]) -> dict:
 
 # ---------------- 回归门禁 ----------------
 
+def _git_head() -> str:
+    try:
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=BASE,
+                                       stderr=subprocess.DEVNULL, text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
+def write_baseline(out: dict, baseline_path: Path, results_path: Path) -> None:
+    """写入精简基线：只存 summary + 来源标记，不复制逐题 results 明细。
+
+    这样门禁基线不会与结果文件逐字节同源，且能追溯「基线来自哪次运行、哪个 commit」。
+    check_gate / build_report 都只读 baseline["summary"]，格式完全兼容。
+    """
+    meta = dict(out.get("meta") or {})
+    meta.update({
+        "compact": True,
+        "source_results": str(results_path),
+        "source_commit": _git_head(),
+        "note": "仅保存汇总指标作为回归门禁基线；逐题结果见 source_results",
+    })
+    baseline = {"summary": out["summary"], "meta": meta}
+    baseline_path.write_text(json.dumps(baseline, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def check_gate(cur: dict, base: dict) -> tuple[bool, list[str]]:
     reasons = []
     b = base.get("summary", base)
@@ -578,7 +605,7 @@ def main():
     print(f"\n总耗时 {time.time()-t_start:.0f}s，结果: {args.out}，报告: {args.report}", flush=True)
 
     if args.update_baseline:
-        Path(args.baseline).write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+        write_baseline(out, Path(args.baseline), Path(args.out))
         print(f"基线已写入 {args.baseline}", flush=True)
 
     if args.gate:
