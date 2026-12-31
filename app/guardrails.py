@@ -456,8 +456,11 @@ def format_violations(violations: list[dict]) -> str:
 def llm_verify(query: str, answer: str, evidence_text: str, usage: dict | None = None) -> dict:
     """用同一模型做 rubric 事实核查（高风险答案的第二层护栏）。
 
-    返回 {"passed": bool, "violations": [...]}。模型不可用/解析失败时放行（fail-open），
-    但记录 note；规则层仍是主防线。注意：同模型自评有偏，评测报告中需说明。
+    返回 {"passed": bool, "violations": [...]}。模型不可用/解析失败时返回
+    {"passed": True, "note": "llm_verify_unavailable"}——这是**本函数的 fail-open 语义**，
+    但流水线调用方（app/agent.py::_guarded_stream）会把该 note 判为未通过，
+    从而走重写/安全兜底，因此**整体护栏策略是 fail-closed**。
+    规则层仍是第一道主防线；注意同模型自评有偏，评测报告中需说明。
     """
     from app.llm import chat_json
 

@@ -42,8 +42,9 @@ COLLECTION_NAME = os.environ.get("COLLECTION_NAME", "sales_knowledge")
 WEB_CACHE_COLLECTION = os.environ.get("WEB_CACHE_COLLECTION", "web_search_cache")
 
 # ---------- 嵌入模型 ----------
-# local = 本地 bge-small-zh-v1.5（ModelScope 镜像下载）；none = 纯 BM25 降级
-EMBED_PROVIDER = os.environ.get("EMBED_PROVIDER", "local")
+# none = 纯 BM25（默认，零模型下载、CI 与评测同口径）；
+# local = 本地 bge-small-zh-v1.5（ModelScope 首次启动会下载，需重建索引）
+EMBED_PROVIDER = os.environ.get("EMBED_PROVIDER", "none")
 EMBED_MODEL = os.environ.get("EMBED_MODEL", "AI-ModelScope/bge-small-zh-v1.5")
 
 # ---------- 网络搜索（可选） ----------
