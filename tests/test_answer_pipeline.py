@@ -12,7 +12,7 @@ BASE = Path(__file__).resolve().parent.parent
 os.chdir(BASE)
 
 from app import agent as agent_mod  # noqa: E402
-from app import config, guardrails, trace  # noqa: E402
+from app import guardrails, trace  # noqa: E402
 from app.tools.kb import EvidenceStore  # noqa: E402
 
 CORPUS = "\n".join(p.read_text(encoding="utf-8") for p in sorted((BASE / "knowledge").glob("*.md")))

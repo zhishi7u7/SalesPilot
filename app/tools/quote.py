@@ -267,7 +267,6 @@ def render_quote(result: dict, customer: bool = False) -> str:
     """
     if not result.get("ok"):
         return ""
-    q = _q()
     demo = packs.is_demo()
     title = f"{result['version']}（{result['seats']} 座 · {result['layout']}）"
     if customer:
@@ -284,7 +283,8 @@ def render_quote(result: dict, customer: bool = False) -> str:
         seen, uniq = set(), []
         for n in keep_notes:
             if n not in seen:
-                seen.add(n); uniq.append(n)
+                seen.add(n)
+                uniq.append(n)
         notes = "\n".join(f"- {n}" for n in uniq)
         return (
             f"### 报价测算：{title}\n\n"

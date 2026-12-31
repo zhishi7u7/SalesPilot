@@ -30,10 +30,11 @@ BASE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE))
 sys.path.insert(0, str(BASE / "eval"))
 
-from app import config  # noqa: E402
-from app.llm import extract_json_content  # noqa: E402
 from judge import LLM_JUDGE_PROMPT  # noqa: E402
 from run_eval_v3 import _plain_for_customer  # noqa: E402
+
+from app import config  # noqa: E402
+from app.llm import extract_json_content  # noqa: E402
 
 try:
     from openai import OpenAI

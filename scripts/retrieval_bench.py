@@ -20,7 +20,7 @@ sys.path.insert(0, str(BASE))
 
 from app import config, packs, rag  # noqa: E402
 from app.rag import build_index, search_evidence  # noqa: E402
-from app.tools.kb import EvidenceStore, merge_hits_by_source  # noqa: E402
+from app.tools.kb import EvidenceStore  # noqa: E402
 
 
 def _evaluate(items, top_k, merged: bool):

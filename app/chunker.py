@@ -80,15 +80,15 @@ class Chunk:
 def profile(text: str) -> dict:
     """给文档做体检，用于策略路由。"""
     lines = text.split("\n")
-    nonblank = [l for l in lines if l.strip()]
+    nonblank = [line for line in lines if line.strip()]
     paras = [p for p in re.split(r"\n\s*\n", text) if p.strip()]
     n = max(len(nonblank), 1)
     return {
         "chars": len(text),
-        "head_count": sum(1 for l in lines if _HEAD.match(l)),
-        "table_rows": sum(1 for l in lines if _TABLE_ROW.match(l)),
-        "table_ratio": sum(1 for l in lines if _TABLE_ROW.match(l)) / n,
-        "qa_count": sum(1 for l in lines if _QA_Q.match(l)),
+        "head_count": sum(1 for line in lines if _HEAD.match(line)),
+        "table_rows": sum(1 for line in lines if _TABLE_ROW.match(line)),
+        "table_ratio": sum(1 for line in lines if _TABLE_ROW.match(line)) / n,
+        "qa_count": sum(1 for line in lines if _QA_Q.match(line)),
         "para_count": len(paras),
         "avg_para": round(sum(len(p) for p in paras) / max(len(paras), 1)),
     }

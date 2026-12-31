@@ -5,17 +5,13 @@
 """
 from __future__ import annotations
 
-from app import packs
-
-
-import json
 import re
 import sqlite3
 import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from app import config
+from app import config, packs
 
 SLOTS = ["预算", "意向版本", "座位数", "家庭人数", "置换", "竞品", "关注点", "购车阶段", "城市"]
 SLOT_DESC = {

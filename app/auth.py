@@ -269,8 +269,8 @@ def register(username: str, password: str, display_name: str | None = None) -> d
                 "created_at, role) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (uid, u, u.lower(), d, _hash_password(p), now, role),
             )
-    except sqlite3.IntegrityError:
-        raise AuthError("用户名已被注册，换一个试试", 409, "username_taken")
+    except sqlite3.IntegrityError as e:
+        raise AuthError("用户名已被注册，换一个试试", 409, "username_taken") from e
     return get_user(uid)
 
 

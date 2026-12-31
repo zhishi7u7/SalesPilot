@@ -16,7 +16,7 @@ from pathlib import Path
 import chromadb
 
 from app import config
-from app.chunker import chunk_document, chunk_text  # 结构化切块（见 app/chunker.py）
+from app.chunker import chunk_text  # 结构化切块（见 app/chunker.py）
 from app.embeddings import embed_query, embed_texts
 
 # ---------------- 文档解析 ----------------
@@ -224,7 +224,7 @@ def vector_search(query: str, top_k: int = 5) -> list[dict]:
     collection = get_collection()
     res = collection.query(query_embeddings=[qv], n_results=top_k, include=["documents", "metadatas", "distances"])
     out = []
-    for doc, meta, dist in zip(res["documents"][0], res["metadatas"][0], res["distances"][0]):
+    for doc, meta, dist in zip(res["documents"][0], res["metadatas"][0], res["distances"][0], strict=False):
         out.append({"id": meta.get("source", "") + f"#{meta.get('chunk_index', 0)}", "text": doc, "score": 1 - dist})
     return out
 
@@ -390,7 +390,7 @@ class ScopedRetriever:
         res = self.collection.query(query_embeddings=[qv], n_results=top_k,
                                     include=["documents", "metadatas", "distances"])
         out = []
-        for doc, meta, dist in zip(res["documents"][0], res["metadatas"][0], res["distances"][0]):
+        for doc, meta, dist in zip(res["documents"][0], res["metadatas"][0], res["distances"][0], strict=False):
             out.append({"id": meta.get("source", self.label) + f"#{meta.get('chunk_index', 0)}",
                         "text": doc, "score": 1 - dist})
         return out
