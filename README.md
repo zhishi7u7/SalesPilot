@@ -53,13 +53,17 @@ SalesPilot 的做法：
 | 证据检索 `kb_search` | `app/rag.py` + `app/tools/kb.py` | 结构化切块 + 混合检索 + RRF；返回带 `[S#]` 编号的证据（来源/标题/得分/原文），跨查询去重、限额 |
 | 确定性报价 `quote_calc` | `app/tools/quote.py` | 4 个版本 × 全款 / 5 成首付 2 年 0 息 / 0 首付低利率；缺参反问；置换补贴只给区间；不编利率、不报终端价 |
 | 客户笔记 `customer_note` | `app/tools/profile.py` | 只记录用户明确说过的槽位（预算/版本/座位/置换/竞品/关注点…），冲突保留历史版本 |
+| 客户画像 / 历史搜索 | `app/tools/profile.py`、`app/store.py`、`web/index.html` | 会话内槽位以画像条展示（可一键清空）；侧边栏历史会话支持按标题或消息内容搜索（`GET /api/conversations?q=`） |
+| 知识库缺口看板 | `app/trace.py`、`server.py` | 管理员面板聚合最近 N 轮「无本地证据 / 仅联网补答 / 护栏改写或拦截」的问题，可一键复制缺口清单（`GET /api/admin/gaps`） |
 | 联网搜索 `web_search` | `app/websearch.py` | Serper API + Chroma 缓存；未配置 key 时优雅降级，不假设有结果 |
 | Reflection | `app/agent.py` | 关键点覆盖 rubric：列出关键点、已覆盖、缺口；不足最多补搜一轮 |
 | 输出护栏 | `app/guardrails.py` | 规则层（毫秒级）：数字溯源 / 价格越权 / 工况前缀 / 违禁承诺 / 引用覆盖；高风险答案「分句流水线复核」：安全句即时出街，硬声称句后台 LLM 复核并行，按原顺序放行；未通过 → 从违规句重写 → 复检 → 安全兜底；LLM 复核不可用时 fail-closed |
 | 回答模式 | `app/agent.py`、`web/index.html` | `concise` 简短（默认，结论先行 3-5 句 ≤200 字）/ `script` 话术（口语 2-3 段 ≤150 字）/ `detailed` 详细；三种模式仍受护栏/引用约束，前端三态切换并记住选择 |
+| 欢迎页快捷入口 | `web/index.html` | 4 张场景卡（产品实力 / 竞品对比 / 配置差异 / 销售话术）+ 6 个「客户异议 · 一键应对」（嫌贵 / 续航焦虑 / 充电不便 / 保值率 / 电池安全 / 竞品更便宜） |
 | 车型包 | `app/packs.py`、`packs/` | 品牌/知识目录/集合名/报价版本与权益/护栏词表/路由词表/prompt 口径按包配置；默认 `es9` 兼容；`l8_demo`、`m7_demo` 为合成演示包；`SALES_PACK` 环境变量或运行时切换 |
 | 证据重排/压缩 | `app/tools/kb.py` | 同一来源多个切块合并为一个 `[S#]` 证据条目（保序、去重、限额），不丢来源；来源级召回保持 100%，context precision 提升 |
 | Trace Store | `app/trace.py` | 每轮 `request_id` 落 SQLite：router/plan/tool_call/reflection/generation/guardrail 的耗时、token、判定 |
+| 移动端 / PWA | `web/manifest.webmanifest`、`web/sw.js`、`web/icons/` | 可「添加到主屏幕」（standalone 模式）；最小 Service Worker 不缓存业务数据；窄屏适配（抽屉侧栏、100dvh、输入框 16px 防 iOS 聚焦放大） |
 | 会话与资料 | `app/store.py`、`app/docsets.py` | SQLite 多会话；上传资料支持 docx/md/txt/csv，临时/长期双生命周期、独立集合隔离 |
 | 账号与权限 | `app/auth.py`、`server.py` | 注册/登录/退出；scrypt + HttpOnly Cookie；首个注册用户自动 admin、旧库最早用户迁移为 admin；管理员用户管理（角色/重置密码/禁用启用）与审计日志；注册按 IP 限流 10 次/小时（429 + Retry-After）；所有用户可改密（保留当前会话、吊销其他设备）与查看/吊销登录设备；会话、画像、轨迹按账号隔离，团队资料库共享但敏感操作仅管理员 |
 | 评测体系 | `eval/run_eval_v3.py`、`eval/run_eval_v4.py`、`eval/blind_review.py` | v3：ES9 80 条八档；v4：多车型包 152 条（ES9 既有 80 + 未见题 12 + L8/M7 合成演示包各 24 + 多轮对抗 12）；检索/生成/Agent/运维/业务五层指标 + 回答长度/可直发率/首字延迟门禁；盲评包与第二评审模型；`--gate` 回归门禁 |
@@ -113,10 +117,10 @@ docker compose down         # 停止
 
 # 前端冒烟测试（jsdom 是测试期可选依赖，项目运行本身不需要 npm）
 npm install --no-save jsdom
-node tests/ui_smoke.mjs        # 45 项：历史/流式/Markdown
+node tests/ui_smoke.mjs        # 64 项：历史/流式/Markdown + 画像条/异议入口/会话搜索
 node tests/ui_smoke_docs.mjs   # 124 项：资料库全套交互
-node tests/ui_smoke_auth.mjs   # 52 项：登录/注册/退出/过期回登录页
-node tests/ui_smoke_rbac.mjs   # 38 项：管理员面板/改密/设备/回答模式/纯文本复制/引用折叠
+node tests/ui_smoke_auth.mjs   # 58 项：登录/注册/退出/过期回登录页
+node tests/ui_smoke_rbac.mjs   # 46 项：管理员面板/缺口看板/改密/设备/回答模式/纯文本复制/引用折叠
 # 也可以复用已有 node_modules：JSDOM_HOME=/path/to/node_modules node tests/ui_smoke.mjs
 
 # 评测 v3（ES9 80 条，约 12 分钟；只跑规则层用 --no-llm-judge）
@@ -458,6 +462,8 @@ v2 的两处改造：规划与反思改用原生 function calling；生成 promp
 ├── knowledge/            # 传祺 ES9 样例文档（9 篇 87 块）
 ├── data/                 # 运行数据（向量库/会话库/轨迹库/账号库/上传/模型，均不入库）
 ├── web/index.html        # 内置页面（登录/注册 + 聊天 + 回答模式 + 引用折叠 + 资料库 + 管理面板 + 账号安全 + 深浅色）
+├── web/manifest.webmanifest / sw.js   # PWA：可安装到主屏；SW 仅透传网络、不缓存业务数据
+├── web/icons/            # PWA 图标（192 / 512 / maskable / apple-touch），由 scripts/build_icons.py 生成
 ├── tests/
 │   ├── test_core.py              # 24 项核心单元测试
 │   ├── test_auth.py              # 13 项账号/角色/管理员/审计/改密/设备/限流/迁移测试
@@ -467,10 +473,10 @@ v2 的两处改造：规划与反思改用原生 function calling；生成 promp
 │   ├── test_docparse.py          # 8 项文档解析与资料元信息隔离/迁移测试
 │   ├── test_integration.py       # 1 项临时实例接口集成测试（真实 HTTP，覆盖全 RBAC 流程）
 │   ├── e2e_chrome.py             # 真实 Chrome E2E（管理员面板 + 改密，15 项断言）
-│   ├── ui_smoke.mjs              # 前端冒烟：历史/流式/Markdown（45 项）
+│   ├── ui_smoke.mjs              # 前端冒烟：历史/流式/Markdown + 画像条/异议入口/会话搜索（64 项）
 │   ├── ui_smoke_docs.mjs         # 前端冒烟：资料库全套交互（124 项）
-│   ├── ui_smoke_auth.mjs         # 前端冒烟：登录/注册/退出/会话过期（52 项）
-│   └── ui_smoke_rbac.mjs         # 前端冒烟：管理员面板/账号安全/回答模式/复制纯文本/引用折叠（38 项）
+│   ├── ui_smoke_auth.mjs         # 前端冒烟：登录/注册/退出/会话过期（58 项）
+│   └── ui_smoke_rbac.mjs         # 前端冒烟：管理员面板/知识库缺口/账号安全/回答模式/复制纯文本/引用折叠（46 项）
     ├── eval/
     │   ├── eval_set.json / eval_set_v2.json / results.json / results_v1_baseline.json / results_v2.json
     │   │                             # v1/v2 历史迭代记录（评测脚本已移除，产物保留作演进留痕）
@@ -487,6 +493,7 @@ v2 的两处改造：规划与反思改用原生 function calling；生成 promp
     │   ├── build_index.py            # 建索引（支持 SALES_PACK 环境变量）
     │   ├── retrieval_bench.py        # 检索层基准（逐块证据 vs 同来源合并；支持 --pack）
     │   ├── build_architecture_svg.py # 架构图生成脚本（改架构改这里，别手改 SVG）
+    │   ├── build_icons.py            # PWA 图标生成脚本（纯标准库，无需 Pillow）
     │   └── presentation/             # 对外汇报 PPT 生成与版面体检（仅演示用，非运行依赖）
     ├── .github/workflows/ci.yml      # CI：后端单测 + 临时实例集成 + 前端 jsdom 冒烟；LLM 评测手动 secrets 触发
     ├── docs/

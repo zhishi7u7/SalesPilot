@@ -258,3 +258,108 @@ def claim_orphan_traces(user_id: str) -> int:
     with _db() as conn:
         cur = conn.execute("UPDATE traces SET user_id = ? WHERE user_id = '' OR user_id IS NULL", (user_id,))
     return cur.rowcount
+
+
+# ---------------- 知识库缺口看板 ----------------
+
+_GAP_INTENTS = ("product_qa", "compare")
+_GUARD_ACTIONS = ("rewrite", "blocked")
+
+
+def knowledge_gaps(limit: int = 300, user_id: str | None = None) -> dict:
+    """最近 N 轮里克出「知识缺口」的问题聚合，供管理员补充资料。
+
+    缺口口径（只统计需要检索证据的 product_qa / compare；quote 是确定性计算、
+    chitchat 不查库，不参与）：
+    - no_evidence：product_qa 证据数为 0；或 compare 本地 kb 命中为 0
+    - web_only：compare 本地 0 命中、靠联网补答（web_chars > 0）
+    - guardrail：护栏动过手（rewrite 改写 / blocked 拦截）
+
+    证据数取自 spans：generation.evidence_count，compare 优先 parallel_retrieval.kb_hits。
+    历史 trace 若没有对应 span（无法判断），不臆测、不计入。
+    """
+    try:
+        limit = max(1, min(int(limit or 300), 1000))
+    except (TypeError, ValueError):
+        limit = 300
+    init_db()
+    cond, params = _owner_filter(user_id)
+    with _db() as conn:
+        rows = [dict(r) for r in conn.execute(
+            "SELECT request_id, query, intent, guardrail_action, created_at FROM traces "
+            f"WHERE 1=1{cond} ORDER BY created_at DESC LIMIT ?", (*params, limit)).fetchall()]
+        evidence: dict[str, dict] = {}
+        req_ids = [r["request_id"] for r in rows]
+        if req_ids:
+            marks = ",".join("?" for _ in req_ids)
+            for s in conn.execute(
+                f"SELECT request_id, name, data FROM spans WHERE request_id IN ({marks}) "
+                "AND name IN ('generation', 'parallel_retrieval')", req_ids).fetchall():
+                try:
+                    d = json.loads(s["data"] or "{}")
+                except (TypeError, ValueError):
+                    continue
+                cur = evidence.setdefault(s["request_id"], {})
+                if s["name"] == "generation" and isinstance(d.get("evidence_count"), int):
+                    cur["evidence"] = d["evidence_count"]
+                elif s["name"] == "parallel_retrieval":
+                    if isinstance(d.get("kb_hits"), int):
+                        cur["kb_hits"] = d["kb_hits"]
+                    if isinstance(d.get("web_chars"), int):
+                        cur["web_chars"] = d["web_chars"]
+
+    groups: dict[str, dict] = {}
+    totals = {"requests": len(rows), "no_evidence": 0, "web_fallback": 0, "guardrail": 0, "gap_queries": 0}
+    for r in rows:
+        intent = (r.get("intent") or "").strip()
+        action = (r.get("guardrail_action") or "pass").strip()
+        info = evidence.get(r["request_id"], {})
+        no_ev = web_fb = False
+        if intent == "product_qa":
+            no_ev = info.get("evidence") == 0
+        elif intent == "compare":
+            kb = info.get("kb_hits")
+            if kb is None:
+                kb = info.get("evidence")
+            no_ev = kb == 0
+            web_fb = no_ev and (info.get("web_chars") or 0) > 0
+        guard = action in _GUARD_ACTIONS
+        if not (no_ev or guard):
+            continue
+        if no_ev:
+            totals["no_evidence"] += 1
+        if web_fb:
+            totals["web_fallback"] += 1
+        if guard:
+            totals["guardrail"] += 1
+        q = " ".join((r.get("query") or "").split())
+        if not q:
+            continue
+        key = q.lower()[:200]
+        g = groups.get(key)
+        if g is None:
+            g = groups[key] = {
+                "query": q[:140], "count": 0, "no_evidence": 0, "web_only": 0, "guardrail": 0,
+                "intents": [], "last_at": r.get("created_at"), "request_id": r["request_id"],
+            }
+        g["count"] += 1
+        if no_ev:
+            g["no_evidence"] += 1
+        if web_fb:
+            g["web_only"] += 1
+        if guard:
+            g["guardrail"] += 1
+        if intent and intent not in g["intents"]:
+            g["intents"].append(intent)
+        ts = r.get("created_at") or 0
+        if ts > (g.get("last_at") or 0):
+            g["last_at"] = ts
+            g["request_id"] = r["request_id"]
+
+    totals["gap_queries"] = len(groups)
+    gaps = sorted(groups.values(),
+                  key=lambda g: (-(g["no_evidence"] + g["guardrail"]), -g["count"], -(g["last_at"] or 0)))[:50]
+    return {
+        "window": len(rows), "limit": limit, "totals": totals, "gaps": gaps,
+        "since": rows[-1]["created_at"] if rows else None,
+    }

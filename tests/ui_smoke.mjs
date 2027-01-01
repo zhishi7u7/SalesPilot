@@ -124,12 +124,20 @@ async function boot({ store = {}, localStorageSeed = {} } = {}) {
           return jsonResp({ brand: '广汽传祺ES9', llm_model: 'deepseek-flash', llm_configured: true, web_search: false, embed_provider: 'local' });
         }
         if (url === '/api/chat') return sseResp(SSE_FRAMES);
-        if (url === '/api/conversations' && method === 'GET') {
-          const list = store.deleted ? [CONV_B] : [CONV_A, CONV_B];
+        const [pathOnly, queryStr] = String(url).split('?');
+        if (pathOnly === '/api/conversations' && method === 'GET') {
+          let list = store.deleted ? [CONV_B] : [CONV_A, CONV_B];
+          const q = new URLSearchParams(queryStr || '').get('q') || '';
+          if (q) list = list.filter(c => c.title.includes(q));
           return jsonResp({ conversations: list });
         }
-        if (url.startsWith('/api/conversations/')) {
-          const id = url.split('/').pop();
+        const profileMatch = pathOnly.match(/^\/api\/conversations\/([^/]+)\/profile$/);
+        if (profileMatch) {
+          if (method === 'DELETE') { store.profileCleared = profileMatch[1]; return jsonResp({ ok: true }); }
+          return jsonResp({ slots: { '预算': '25 万', '意向版本': 'Max', '关注点': '续航、安全' }, history: [] });
+        }
+        if (pathOnly.startsWith('/api/conversations/')) {
+          const id = pathOnly.split('/').pop();
           if (method === 'DELETE') { store.deleted = true; return jsonResp({ ok: true }); }
           if (method === 'PATCH') {
             const t = JSON.parse(opts.body).title;
@@ -256,6 +264,61 @@ console.log('\n[6] 删除历史记录');
   check('发出了 DELETE 请求', calls.some(c => c.method === 'DELETE' && c.url.endsWith('/' + CONV_A.id)));
   check('列表刷新为 1 条', $$(doc, '.conv-item').length === 1, `实际 ${$$(doc, '.conv-item').length}`);
   check('无 alert', alerts.length === 0, alerts.join(' | '));
+  check('无渲染错误', errors.length === 0, errors.join(' | '));
+}
+
+/* ================= 用例 7：客户画像条 ================= */
+console.log('\n[7] 客户画像条（槽位展示 / 清空）');
+{
+  const { window, doc, errors, calls } = await boot();
+  check('初始无画像条（未打开任何会话）', $(doc, '#profileBar').hidden === true);
+  click(window, $(doc, '.conv-item'));
+  await tick(80);
+  check('打开会话后请求画像接口', calls.some(c => c.method === 'GET' && /\/api\/conversations\/[^/]+\/profile$/.test(c.url)));
+  check('画像条显示', $(doc, '#profileBar').hidden === false);
+  check('展示 3 个槽位且预算排最前', $$(doc, '#profileChips .pb-chip').length === 3 && $(doc, '#profileChips .pb-chip').textContent.includes('预算'));
+  check('槽位文案正确', $(doc, '#profileChips').textContent.includes('25 万') && $(doc, '#profileChips').textContent.includes('续航、安全'));
+  click(window, $(doc, '#profileClear'));
+  await tick(60);
+  check('清空调用 DELETE profile', calls.some(c => c.method === 'DELETE' && c.url.endsWith('/profile')));
+  check('清空后画像条隐藏', $(doc, '#profileBar').hidden === true);
+  check('无渲染错误', errors.length === 0, errors.join(' | '));
+}
+
+/* ================= 用例 8：客户异议 · 一键应对 ================= */
+console.log('\n[8] 客户异议 · 一键应对');
+{
+  const { window, doc, errors } = await boot();
+  const chips = $$(doc, '.welcome .obj-chip');
+  check('欢迎页有 6 个异议入口', chips.length === 6, `实际 ${chips.length}`);
+  check('覆盖常见异议', ['嫌贵', '续航焦虑', '充电不便', '保值率', '电池安全', '竞品更便宜'].every(t => chips.some(b => b.textContent === t)));
+  const chip = chips.find(b => b.textContent === '保值率');
+  click(window, chip);
+  await tick(160);
+  check('点异议后以客户口吻提问', $(doc, '#chat .msg.user .bubble').textContent.includes('保值率'));
+  check('欢迎页与异议入口一起被清掉', $$(doc, '.welcome').length === 0);
+  check('无渲染错误', errors.length === 0, errors.join(' | '));
+}
+
+/* ================= 用例 9：历史会话搜索 ================= */
+console.log('\n[9] 历史会话搜索');
+{
+  const { window, doc, errors, calls } = await boot();
+  const inp = $(doc, '#convSearch');
+  check('历史记录区有搜索框', !!inp);
+  inp.value = 'Ultra';
+  inp.dispatchEvent(new window.Event('input', { bubbles: true }));
+  await tick(320);
+  check('搜索请求带 q=Ultra', calls.some(c => c.url === '/api/conversations?q=Ultra'));
+  check('只显示匹配的会话', $$(doc, '.conv-item').length === 1 && $(doc, '.conv-item .ci-title').textContent.includes('Ultra'));
+  inp.value = '完全不存在的词';
+  inp.dispatchEvent(new window.Event('input', { bubbles: true }));
+  await tick(320);
+  check('无匹配时给出提示', ($(doc, '#convList .empty-hint') || {}).textContent?.includes('没有匹配'));
+  inp.value = '';
+  inp.dispatchEvent(new window.Event('input', { bubbles: true }));
+  await tick(320);
+  check('清空搜索恢复全部会话', $$(doc, '.conv-item').length === 2);
   check('无渲染错误', errors.length === 0, errors.join(' | '));
 }
 

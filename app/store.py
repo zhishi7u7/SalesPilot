@@ -135,13 +135,21 @@ def get_conversation(cid: str | None, user_id: str | None = None) -> dict | None
     return dict(row) if row else None
 
 
-def list_conversations(limit: int = 300, user_id: str | None = None) -> list[dict]:
-    """按最近更新时间倒序返回，供侧边栏渲染历史记录。"""
+def list_conversations(limit: int = 300, user_id: str | None = None, q: str | None = None) -> list[dict]:
+    """按最近更新时间倒序返回，供侧边栏渲染历史记录。
+
+    q 非空时按「标题或任意一条消息内容」模糊过滤（侧边栏历史搜索）。
+    """
     cond, params = _owner_filter(user_id)
+    conds, args = ["1=1" + cond], list(params)
+    if q:
+        conds.append("(title LIKE ? OR id IN (SELECT DISTINCT conversation_id FROM messages WHERE content LIKE ?))")
+        like = f"%{q}%"
+        args += [like, like]
     with _db() as conn:
         rows = conn.execute(
-            f"SELECT * FROM conversations WHERE 1=1{cond} ORDER BY updated_at DESC LIMIT ?",
-            (*params, limit),
+            f"SELECT * FROM conversations WHERE {' AND '.join(conds)} ORDER BY updated_at DESC LIMIT ?",
+            (*args, limit),
         ).fetchall()
     return [dict(r) for r in rows]
 

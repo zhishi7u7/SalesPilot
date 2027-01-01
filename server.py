@@ -205,6 +205,31 @@ def index():
                         headers={"Cache-Control": "no-store, must-revalidate"})
 
 
+# ---------------- PWA（可安装到主屏） ----------------
+
+_ICON_NAMES = {"icon-192.png", "icon-512.png", "icon-512-maskable.png", "apple-touch-icon.png"}
+
+
+@app.get("/manifest.webmanifest")
+def web_manifest():
+    return FileResponse(WEB_DIR / "manifest.webmanifest", media_type="application/manifest+json",
+                        headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/sw.js")
+def service_worker():
+    # SW 必须从根路径提供才能控制整个站点；不缓存业务响应，避免旧页面/旧数据
+    return FileResponse(WEB_DIR / "sw.js", media_type="application/javascript",
+                        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
+
+@app.get("/icons/{name}")
+def app_icon(name: str):
+    if name not in _ICON_NAMES:
+        return JSONResponse({"detail": "icon not found"}, status_code=404)
+    return FileResponse(WEB_DIR / "icons" / name, headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/api/health")
 def health():
     return {
@@ -418,6 +443,14 @@ def metrics_summary(request: Request, limit: int = 100):
     return trace.summary(limit, user_id=_uid(request))
 
 
+@app.get("/api/admin/gaps")
+def admin_gaps(request: Request, limit: int = 300):
+    """知识库缺口看板：最近 N 轮里无本地证据 / 仅联网补答 / 护栏改写或拦截的问题聚合。"""
+    if not _is_admin(request):
+        return _forbidden()
+    return trace.knowledge_gaps(limit=limit)
+
+
 # ---------------- 客户画像（结构化笔记） ----------------
 
 @app.get("/api/conversations/{cid}/profile")
@@ -562,8 +595,8 @@ def clear_uploads(request: Request, scope: str | None = None):
 # ---------------- 会话管理 ----------------
 
 @app.get("/api/conversations")
-def list_conversations(request: Request):
-    return {"conversations": store.list_conversations(user_id=_uid(request))}
+def list_conversations(request: Request, q: str = ""):
+    return {"conversations": store.list_conversations(user_id=_uid(request), q=q.strip()[:80] or None)}
 
 
 @app.post("/api/conversations")

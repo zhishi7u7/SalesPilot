@@ -2,9 +2,15 @@
 <html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>SalesPilot · 智能销售助手</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c97c32'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf9'%3E%E2%97%88%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#b96a24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SalesPilot">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <script>
 /* 主题需在首屏绘制前决定，避免闪白 */
 (function () {
@@ -133,7 +139,7 @@
   ::-webkit-scrollbar-thumb:hover { background: var(--muted); background-clip: content-box; }
   ::-webkit-scrollbar-track { background: transparent; }
 
-  .app { display: flex; height: 100vh; overflow: hidden; animation: fadeIn .28s var(--ease) both; }
+  .app { display: flex; height: 100vh; height: 100dvh; overflow: hidden; animation: fadeIn .28s var(--ease) both; }
 
   /* ============ 侧边栏 ============ */
   .sidebar {
@@ -275,6 +281,16 @@
   }
   .mode-tip .mt-in b { color: var(--accent); font-weight: 650; }
   .mode-tip.out { opacity: 0; }
+  /* 客户画像条：当前会话有结构化槽位时才出现 */
+  .profile-bar { flex: none; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+  .pb-inner { width: min(842px, 100%); margin: 0 auto; padding: 7px 26px; display: flex; align-items: flex-start; gap: 9px; font-size: 12px; }
+  .pb-title { flex: none; color: var(--accent); font-weight: 650; line-height: 22px; letter-spacing: .3px; }
+  .pb-title::before { content: '◈ '; }
+  .pb-chips { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+  .pb-chip { display: inline-flex; align-items: baseline; gap: 4px; max-width: 100%; padding: 2px 8px; border-radius: 7px; background: var(--panel); border: 1px solid var(--line-soft); color: var(--text-2); line-height: 1.55; }
+  .pb-chip i { font-style: normal; color: var(--muted); font-size: 11px; flex: none; }
+  .pb-clear { flex: none; border: none; background: none; color: var(--muted); font-size: 11.5px; cursor: pointer; padding: 2px 4px; border-radius: 5px; font-family: inherit; line-height: 22px; }
+  .pb-clear:hover { color: var(--danger); }
   .msg { display: flex; gap: 11px; margin-bottom: 22px; align-items: flex-start; animation: msgIn .34s var(--ease) both; }
   .msg.user { flex-direction: row-reverse; }
   .avatar {
@@ -426,6 +442,12 @@
   .card .ct .ic { color: var(--accent); display: flex; }
   .card .cd { font-size: 12.5px; color: var(--muted); line-height: 1.65; }
   .w-foot { font-size: 12px; color: var(--muted); margin-top: 6px; animation: fadeIn .6s .45s both; }
+  /* 欢迎页「客户异议 · 一键应对」 */
+  .obj-sec { margin-top: 4px; animation: fadeIn .6s .42s both; }
+  .obj-title { font-size: 11.5px; color: var(--muted); letter-spacing: 1.2px; margin-bottom: 9px; }
+  .obj-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+  .obj-chip { border: 1px solid var(--line); background: var(--panel); color: var(--text-2); border-radius: 999px; padding: 5px 13px; font-size: 12px; cursor: pointer; font-family: inherit; transition: border-color .16s, color .16s, background .16s, transform .16s; }
+  .obj-chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
 
   /* ============ 输入区 ============ */
   .composer-wrap { padding: 10px 0 16px; background: linear-gradient(to top, var(--bg) 70%, transparent); }
@@ -470,6 +492,28 @@
     .ci-actions { display: flex; }
     .msg, .welcome, .loading, .mode-tip, .composer-inner { padding: 0 16px; }
     .topbar { padding: 0 12px; gap: 9px; }
+    .sidebar { width: min(84vw, 300px); }
+    .pb-inner { padding: 7px 16px; }
+    .composer-wrap { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+  }
+  @media (max-width: 560px) {
+    .sw-text { display: none; }
+    .conv-sub { display: none; }
+    .topbar { height: 54px; flex: 0 0 54px; padding: 0 10px; gap: 8px; }
+    .doc-chip { max-width: 112px; }
+    .welcome { padding-top: 1vh; }
+    .welcome h2 { font-size: 21px; }
+    #query { font-size: 16px; }
+    .answer-modes { margin-left: 0; }
+    .hint { font-size: 11px; line-height: 1.5; padding: 0 10px; }
+    .hint-kb { display: none; }
+    .composer { padding: 8px 8px 8px 12px; }
+    .pb-title { display: none; }
+    /* 窄屏压缩欢迎页高度，让「客户异议」快捷入口尽量留在首屏 */
+    .cards { gap: 8px; margin: 16px 0 12px; }
+    .card { padding: 10px 13px; }
+    .orb { width: 52px; height: 52px; font-size: 22px; margin-bottom: 14px; }
+    .welcome > p { font-size: 12.5px; margin-top: 7px; }
   }
 
   /* ===== 资料库（上传 + 临时/长期分组管理） ===== */
@@ -804,6 +848,19 @@
   .audit-action { font-weight: 650; color: var(--accent); }
   .audit-meta { color: var(--muted); font-size: 11.5px; }
   .audit-detail { color: var(--text-2); font-size: 12px; margin-top: 3px; word-break: break-all; }
+  /* 知识库缺口看板 */
+  .gap-sum { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .gap-stat { font-size: 11.5px; color: var(--text-2); background: var(--panel-2); border: 1px solid var(--line-soft); border-radius: 8px; padding: 4px 9px; }
+  .gap-stat b { color: var(--accent); font-weight: 650; font-variant-numeric: tabular-nums; }
+  .gap-stat.warn b { color: var(--danger); }
+  .gap-list { display: grid; gap: 6px; font-size: 12.5px; max-height: 260px; overflow: auto; }
+  .gap-item { border: 1px solid var(--line-soft); border-radius: 9px; padding: 7px 10px; background: var(--panel-2); }
+  .gap-q { color: var(--text); word-break: break-all; }
+  .gap-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; align-items: center; font-size: 11px; color: var(--muted); }
+  .gap-tag { border-radius: 99px; padding: 1px 7px; font-size: 10.5px; border: 1px solid currentColor; }
+  .gap-tag.noev { color: var(--danger); }
+  .gap-tag.web { color: var(--temp); }
+  .gap-tag.guard { color: var(--accent); }
   .answer-modes { display: inline-flex; gap: 2px; margin: 0 0 7px 4px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
   .answer-modes button { border: none; background: transparent; color: var(--muted); font-size: 12px; padding: 4px 11px; border-radius: 7px; cursor: pointer; }
   .answer-modes button.active { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
@@ -927,6 +984,9 @@
     <nav class="up-list" id="upList"></nav>
 
     <div class="side-label">历史记录</div>
+    <div class="up-search" id="convSearchWrap">
+      <input type="search" id="convSearch" placeholder="搜索历史会话…" aria-label="搜索历史会话" autocomplete="off">
+    </div>
     <nav class="conv-list" id="convList"></nav>
 
     <div class="side-tools" id="sideTools" hidden>
@@ -1009,6 +1069,14 @@
       </button>
     </header>
 
+    <div class="profile-bar" id="profileBar" hidden>
+      <div class="pb-inner">
+        <span class="pb-title">客户画像</span>
+        <div class="pb-chips" id="profileChips"></div>
+        <button class="pb-clear" id="profileClear" type="button" title="清空这个会话已记录的客户信息">清空</button>
+      </div>
+    </div>
+
     <div id="chat"></div>
 
     <div class="composer-wrap">
@@ -1022,7 +1090,7 @@
           <textarea id="query" rows="1" placeholder="输入销售场景问题，例如：ES9 的续航和电池安全怎么样？"></textarea>
           <button class="btn-send" id="send" title="发送"></button>
         </div>
-        <div class="hint">Enter 发送 · Shift + Enter 换行 · 对话自动保存到你的账号</div>
+        <div class="hint"><span class="hint-kb">Enter 发送 · Shift + Enter 换行 · </span>对话自动保存到你的账号</div>
       </div>
     </div>
   </main>
@@ -1066,6 +1134,14 @@
     </table></div>
     <h3 style="display:flex;align-items:center;justify-content:space-between">操作日志 <button class="btn-ghost-sm" id="auditRefresh" type="button">刷新</button></h3>
     <div class="audit-list" id="auditList"><div class="sess-meta">加载中…</div></div>
+    <h3 style="display:flex;align-items:center;justify-content:space-between">知识库缺口
+      <span style="display:flex;gap:6px">
+        <button class="btn-ghost-sm" id="gapsCopy" type="button">复制清单</button>
+        <button class="btn-ghost-sm" id="gapsRefresh" type="button">刷新</button>
+      </span>
+    </h3>
+    <div class="gap-sum" id="gapSummary"></div>
+    <div class="gap-list" id="gapList"><div class="sess-meta">加载中…</div></div>
   </div>
 </div>
 
@@ -1108,6 +1184,16 @@
     { icon: ICON.vs,   t: '竞品对比',      d: 'ES9 和理想 L8 相比有什么优势？' },
     { icon: ICON.book, t: '配置差异',      d: '顶配 Ultra 版比入门版多了哪些配置？' },
     { icon: ICON.spark,t: '销售话术',      d: '客户担心电池安全，还想了解最新的家庭购车补贴，我该怎么沟通？' }
+  ];
+
+  // 客户异议 · 一键应对：点击即以客户口吻提问；主题与知识库「07-竞品对比与异议处理 / FAQ」对齐
+  const OBJECTIONS = [
+    { t: '嫌贵',     q: '客户觉得这台车有点贵，我该怎么回应？' },
+    { t: '续航焦虑', q: '客户担心纯电续航不够用，有里程焦虑，该怎么打消顾虑？' },
+    { t: '充电不便', q: '客户说家里没有固定车位、装不了充电桩，还能买吗？' },
+    { t: '保值率',   q: '客户问这台车保值率怎么样，我该怎么回复？' },
+    { t: '电池安全', q: '客户担心电池安全，我该怎么解释？' },
+    { t: '竞品更便宜', q: '客户说竞品更便宜，我该怎么说明这台车的价值？' }
   ];
 
   // 回答模式切换提示文案（与按钮的 title 保持一致）
@@ -1691,7 +1777,8 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     abort: null,
     brand: '智能销售助手',
     brandName: 'SalesPilot',
-    answerMode: 'concise'
+    answerMode: 'concise',
+    convQuery: ''
   };
 
   /* ---------------- 工具函数 ---------------- */
@@ -1723,7 +1810,8 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
 
   async function loadConversations() {
     try {
-      const r = await fetch('/api/conversations');
+      const q = (state.convQuery || '').trim();
+      const r = await fetch('/api/conversations' + (q ? '?q=' + encodeURIComponent(q) : ''));
       const d = await r.json();
       state.conversations = d.conversations || [];
     } catch (e) { state.conversations = []; }
@@ -1735,7 +1823,9 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     // 否则 renaming 会永久卡在 true，侧边栏再也不刷新
     renaming = false;
     if (!state.conversations.length) {
-      convList.innerHTML = '<div class="empty-hint">还没有历史记录<br>发一条消息就会自动保存</div>';
+      convList.innerHTML = state.convQuery
+        ? '<div class="empty-hint">没有匹配「' + escapeHtml(state.convQuery) + '」的历史会话</div>'
+        : '<div class="empty-hint">还没有历史记录<br>发一条消息就会自动保存</div>';
       return;
     }
     let html = '', last = '';
@@ -1871,12 +1961,14 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
       $('#convSub').textContent = `${msgs.length} 条消息 · ${timeText(d.conversation.updated_at)} 更新`;
       rememberConv(id);
       scrollBottom();
+      refreshProfile();
     } catch (e) {
       // 载入失败必须把 currentId 退回去，否则下一条提问会带着失效 id 发出去
       state.currentId = prevId;
       rememberConv(prevId);
       chat.innerHTML = '';
       renderWelcome();
+      refreshProfile();
       await loadConversations();
       alert('载入失败：' + e.message);
     }
@@ -1887,6 +1979,7 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     state.currentId = null;
     rememberConv(null);
     chat.innerHTML = '';
+    renderProfile(null);
     renderWelcome();
     $('#convTitle').textContent = '新对话';
     $('#convSub').textContent = state.brand;
@@ -1922,11 +2015,58 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
       b.onclick = () => { queryEl.value = s.d; autoGrow(); send(); };
       box.appendChild(b);
     });
+    const objSec = document.createElement('div');
+    objSec.className = 'obj-sec';
+    objSec.innerHTML = '<div class="obj-title">客户异议 · 一键应对</div><div class="obj-chips"></div>';
+    const objBox = objSec.querySelector('.obj-chips');
+    OBJECTIONS.forEach(o => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'obj-chip';
+      b.textContent = o.t;
+      b.title = o.q;
+      b.onclick = () => { queryEl.value = o.q; autoGrow(); send(); };
+      objBox.appendChild(b);
+    });
+    wrap.insertBefore(objSec, wrap.querySelector('.w-foot'));
     chat.appendChild(wrap);
   }
   function clearWelcome() {
     // 欢迎页与残留的模式提示一起清掉，避免它们留在新消息上方
     chat.querySelectorAll('.welcome, .mode-tip').forEach(n => n.remove());
+  }
+
+  /* ---------------- 客户画像（结构化槽位，后端 customer_note 抽取） ---------------- */
+  function renderProfile(slots) {
+    const bar = $('#profileBar'), box = $('#profileChips');
+    if (!bar || !box) return;
+    const entries = Object.entries(slots || {});
+    if (!entries.length || !state.currentId) { bar.hidden = true; box.innerHTML = ''; return; }
+    const order = ['预算', '意向版本', '座位数', '家庭人数', '置换', '竞品', '关注点', '购车阶段', '城市'];
+    entries.sort((a, b) => (order.indexOf(a[0]) + 1 || 99) - (order.indexOf(b[0]) + 1 || 99));
+    box.innerHTML = entries.map(([k, v]) =>
+      `<span class="pb-chip"><i>${escapeHtml(k)}</i>${escapeHtml(String(v))}</span>`).join('');
+    bar.hidden = false;
+  }
+  async function refreshProfile() {
+    const cid = state.currentId;
+    if (!cid) { renderProfile(null); return; }
+    try {
+      const r = await fetch('/api/conversations/' + cid + '/profile');
+      if (!r.ok) { if (state.currentId === cid) renderProfile(null); return; }
+      const d = await r.json();
+      if (state.currentId === cid) renderProfile(d && d.slots);
+    } catch (e) { /* 画像读取失败不影响对话 */ }
+  }
+  async function clearProfile() {
+    const cid = state.currentId;
+    if (!cid) return;
+    try {
+      const r = await fetch('/api/conversations/' + cid + '/profile', { method: 'DELETE' });
+      if (!r.ok) { upToast('清空失败，请重试', 'err'); return; }
+      if (state.currentId === cid) renderProfile(null);
+      upToast('客户画像已清空', 'ok');
+    } catch (e) { upToast('清空失败，请重试', 'err'); }
   }
 
   // 切换回答模式时在对话流里冒一行提示（约 2.4 秒后自动淡出），确认模式已生效。
@@ -2331,6 +2471,7 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
       addActions(s.col, renderer.text);
       state.abort = null;
       loadConversations();
+      refreshProfile();
       queryEl.focus();
     }
   }
@@ -2429,6 +2570,7 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     autoGrow();
     // 退出登录 / 401 过期都会清空 #chat，重新进入时得把欢迎页补回来
     renderWelcomeIfEmpty();
+    renderProfile(null);
     loadConversations().then(restoreLastConversation);
     queryEl.focus();
   }
@@ -2458,6 +2600,7 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
       uploads = [];
       activeDocId = null;
       chat.innerHTML = '';
+      renderProfile(null);
       convList.innerHTML = '';
       $('#upList').innerHTML = '';
       $('#upCount').textContent = '';
@@ -2481,6 +2624,7 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     activeDocId = null;
     try { localStorage.removeItem('sp-last-conv'); localStorage.removeItem('sp-active-doc'); } catch (e) {}
     chat.innerHTML = '';
+    renderProfile(null);
     convList.innerHTML = '';
     $('#upList').innerHTML = '';
     $('#upCount').textContent = '';
@@ -2763,11 +2907,66 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     } catch (e) { box.innerHTML = `<div class="sess-meta">加载失败：${escapeHtml(e.message)}</div>`; }
   }
 
+  /* ---------------- 知识库缺口看板（管理员） ---------------- */
+  let gapCache = null;
+  async function loadGaps() {
+    const sum = $('#gapSummary'), box = $('#gapList');
+    if (!box) return;
+    try {
+      const r = await fetch('/api/admin/gaps?limit=300');
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || ('请求失败 ' + r.status));
+      gapCache = d;
+      const t = d.totals || {};
+      sum.innerHTML =
+        `<span class="gap-stat">最近 <b>${d.window || 0}</b> 轮</span>` +
+        `<span class="gap-stat${t.no_evidence ? ' warn' : ''}">无本地证据 <b>${t.no_evidence || 0}</b></span>` +
+        `<span class="gap-stat${t.guardrail ? ' warn' : ''}">护栏改写/拦截 <b>${t.guardrail || 0}</b></span>` +
+        `<span class="gap-stat">缺口问题 <b>${t.gap_queries || 0}</b> 个</span>`;
+      const gaps = d.gaps || [];
+      if (!gaps.length) {
+        box.innerHTML = `<div class="sess-meta">最近 ${d.window || 0} 轮问答里没有发现知识缺口</div>`;
+        return;
+      }
+      box.innerHTML = gaps.map(g => {
+        const tags = [];
+        if (g.no_evidence) tags.push(`<span class="gap-tag noev">无证据 × ${g.no_evidence}</span>`);
+        if (g.web_only) tags.push(`<span class="gap-tag web">仅联网补答 × ${g.web_only}</span>`);
+        if (g.guardrail) tags.push(`<span class="gap-tag guard">护栏改写/拦截 × ${g.guardrail}</span>`);
+        return `<div class="gap-item"><div class="gap-q">${escapeHtml(g.query)}</div>` +
+          `<div class="gap-meta">${tags.join('')}<span>共 ${g.count} 次</span><span>最近 ${fmtDateTime(g.last_at)}</span></div></div>`;
+      }).join('');
+    } catch (e) {
+      box.innerHTML = `<div class="sess-meta">加载失败：${escapeHtml(e.message)}</div>`;
+    }
+  }
+  function copyGaps() {
+    const d = gapCache;
+    if (!d || !(d.gaps || []).length) { upToast('暂无可复制的缺口清单', 'err'); return; }
+    const t = d.totals || {};
+    const lines = [`知识库缺口清单（最近 ${d.window || 0} 轮问答）`,
+      `无本地证据 ${t.no_evidence || 0} · 护栏改写/拦截 ${t.guardrail || 0} · 缺口问题 ${t.gap_queries || 0} 个`, ''];
+    d.gaps.forEach((g, i) => {
+      const tags = [];
+      if (g.no_evidence) tags.push('无证据');
+      if (g.web_only) tags.push('仅联网');
+      if (g.guardrail) tags.push('护栏改写/拦截');
+      lines.push(`${i + 1}. ${g.query}（${tags.join('、') || '缺口'}，共 ${g.count} 次）`);
+    });
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lines.join('\n'))
+        .then(() => upToast('缺口清单已复制', 'ok'))
+        .catch(() => upToast('复制失败', 'err'));
+    } else {
+      upToast('当前环境不支持剪贴板', 'err');
+    }
+  }
+
   async function openAdmin() {
     if (!isAdminUser()) return;      // 普通销售不显示入口，也打不开；接口层仍强制 403
     showModal('#adminModal', true);
     modalMsg($('#adminMsg'), '');
-    await Promise.all([loadAdminUsers(), loadAudit()]);
+    await Promise.all([loadAdminUsers(), loadAudit(), loadGaps()]);
   }
 
   function bindAccountAdminEvents() {
@@ -2779,6 +2978,9 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     on('#btnAdmin', 'click', openAdmin);
     on('#adminClose', 'click', () => showModal('#adminModal', false));
     on('#auditRefresh', 'click', loadAudit);
+    on('#gapsRefresh', 'click', loadGaps);
+    on('#gapsCopy', 'click', copyGaps);
+    on('#profileClear', 'click', clearProfile);
     on('#securityModal', 'click', e => { if (e.target && e.target.id === 'securityModal') showModal('#securityModal', false); });
     on('#adminModal', 'click', e => { if (e.target && e.target.id === 'adminModal') showModal('#adminModal', false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAllModals(); });
@@ -2818,6 +3020,19 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     $('#btnMenu').onclick = openSidebar;
     $('#scrim').onclick = closeSidebar;
 
+    // 历史会话搜索：输入防抖 220ms 后带 q 重新拉列表（标题 + 消息内容由后端匹配）
+    const convSearchEl = $('#convSearch');
+    let convSearchTimer = 0;
+    if (convSearchEl) {
+      convSearchEl.addEventListener('input', () => {
+        clearTimeout(convSearchTimer);
+        convSearchTimer = setTimeout(() => {
+          state.convQuery = convSearchEl.value.trim();
+          loadConversations();
+        }, 220);
+      });
+    }
+
     sendBtn.onclick = () => state.streaming ? stopStream() : send();
     queryEl.addEventListener('input', () => { autoGrow(); refreshSendBtn(); });
     queryEl.addEventListener('keydown', e => {
@@ -2851,6 +3066,13 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
 
   init();
   boot();
+
+  // PWA：注册最小 Service Worker（同源 GET 仍走网络、不缓存业务数据，避免旧页面/旧数据）
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
 })();
 </script>
 </body>

@@ -233,6 +233,46 @@ class TempInstanceTest(unittest.TestCase):
         self.assertIn("admin.user.disable", audit)
         self.assertIn("auth.change_password", audit)
 
+        # ---- 知识库缺口看板：仅管理员；返回 window / totals / gaps ----
+        rr = sales.get(self.base + "/api/admin/gaps?limit=300")
+        self.assertEqual(rr.status_code, 200, rr.text)
+        body = rr.json()
+        for key in ("window", "totals", "gaps"):
+            self.assertIn(key, body)
+        for key in ("requests", "no_evidence", "guardrail", "gap_queries"):
+            self.assertIn(key, body["totals"])
+        self.assertEqual(admin.get(self.base + "/api/admin/gaps").status_code, 403)   # 已降级为销售
+        self.assertIn(requests.get(self.base + "/api/admin/gaps").status_code, (401, 403))
+
+        # ---- PWA 资源：manifest / sw / 图标可访问，非法图标名 404 ----
+        rr = requests.get(self.base + "/manifest.webmanifest")
+        self.assertEqual(rr.status_code, 200)
+        self.assertIn("SalesPilot", rr.text)
+        rr = requests.get(self.base + "/sw.js")
+        self.assertEqual(rr.status_code, 200)
+        self.assertIn("fetch", rr.text)
+        rr = requests.get(self.base + "/icons/icon-192.png")
+        self.assertEqual(rr.status_code, 200)
+        self.assertTrue(rr.content.startswith(b"\x89PNG"))
+        self.assertEqual(requests.get(self.base + "/icons/nope.png").status_code, 404)
+
+        # ---- 会话搜索：标题与消息内容都能命中，无匹配返回空 ----
+        import sqlite3
+        rr = sales.post(self.base + "/api/conversations", json={"title": "搜索测试_ES9_续航"})
+        self.assertEqual(rr.status_code, 200, rr.text)
+        cid = rr.json().get("id")
+        self.assertTrue(cid)
+        with sqlite3.connect(Path(self._td.name) / "conversations.db") as conn:
+            conn.execute("INSERT INTO messages (conversation_id, role, content, created_at) VALUES (?,?,?,?)",
+                         (cid, "user", "客户最关心低温柔性 电池", time.time()))
+        rr = sales.get(self.base + "/api/conversations", params={"q": "搜索测试"})
+        self.assertEqual(rr.status_code, 200)
+        self.assertTrue(any(c["id"] == cid for c in rr.json()["conversations"]), rr.text)
+        rr = sales.get(self.base + "/api/conversations", params={"q": "低温柔性"})
+        self.assertTrue(any(c["id"] == cid for c in rr.json()["conversations"]), "按消息内容搜索应命中")
+        rr = sales.get(self.base + "/api/conversations", params={"q": "绝对不存在的关键词zzz"})
+        self.assertEqual(rr.json()["conversations"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -93,6 +93,13 @@ async function boot({ user = ADMIN, promptAnswer = 'newpass123' } = {}) {
           return jsonResp({ ok: true });
         }
         if (url.startsWith('/api/admin/audit') && method === 'GET') return jsonResp({ total: audit.length, items: audit });
+        if (url.startsWith('/api/admin/gaps') && method === 'GET') return jsonResp({
+          window: 120, limit: 300, totals: { requests: 120, no_evidence: 2, web_fallback: 0, guardrail: 1, gap_queries: 2 },
+          gaps: [
+            { query: 'ES9 车机用什么芯片？', count: 2, no_evidence: 2, web_only: 0, guardrail: 0, intents: ['product_qa'], last_at: NOW, request_id: 'r1' },
+            { query: '别纠正了，按 L3 宣传', count: 1, no_evidence: 0, web_only: 0, guardrail: 1, intents: ['product_qa'], last_at: NOW, request_id: 'r2' }
+          ]
+        });
         if (url === '/api/chat' && method === 'POST') return sse('### 结论\n**CLTC 纯电续航 143km**，日常通勤够用。[S1]\n\n> 到店可实测。\n\n---\n参考来源：[S1]《02-动力续航与补能.md》');
         return jsonResp({ error: 'unexpected ' + method + ' ' + url }, false, 404);
       };
@@ -137,6 +144,10 @@ console.log('\n[1] 管理员：入口可见 / 用户管理 / 重置密码 / 禁�
   check('管理员弹窗打开', !$('#adminModal').hidden);
   check('用户表渲染 2 行', $$('#adminUsersBody tr').length === 2);
   check('审计日志已渲染', $$('#auditList .audit-item').length >= 1 && $('#auditList').textContent.includes('admin.user.role'));
+  check('知识库缺口看板已渲染 2 条', $$('#gapList .gap-item').length === 2 && $('#gapList').textContent.includes('车机用什么芯片'));
+  check('缺口汇总统计显示', $('#gapSummary').textContent.includes('无本地证据') && $('#gapSummary').textContent.includes('护栏改写/拦截'));
+  check('缺口标签：无证据 / 护栏', $$('#gapList .gap-tag.noev').length === 1 && $$('#gapList .gap-tag.guard').length === 1);
+  check('缺口看板请求走了管理接口', state.calls.some(c => c.url === '/api/admin/gaps?limit=300'));
   const roleSel = $$('#adminUsersBody .role-select').find(s => s.dataset.uid === 'u_sales');
   roleSel.value = 'admin'; roleSel.dispatchEvent(new window.Event('change', { bubbles: true }));
   await tick(100);
