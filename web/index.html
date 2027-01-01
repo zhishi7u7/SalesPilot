@@ -149,18 +149,18 @@
     background-image: linear-gradient(var(--grid-line) 1px, transparent 1px);
     background-size: 100% 38px;
   }
-  .side-head { padding: 16px 16px 10px; display: flex; align-items: center; gap: 9px; }
+  .side-head { padding: 11px 14px 8px; display: flex; align-items: center; gap: 9px; }
   .logo-mark {
-    width: 30px; height: 30px; border-radius: 8px; background: var(--brand-grad);
-    display: grid; place-items: center; color: #fff; font-size: 15px; flex: 0 0 30px;
+    width: 27px; height: 27px; border-radius: 8px; background: var(--brand-grad);
+    display: grid; place-items: center; color: #fff; font-size: 14px; flex: 0 0 27px;
     box-shadow: 0 3px 12px rgba(185, 106, 36, .28), inset 0 1px 0 rgba(255, 255, 255, .28);
     position: relative;
   }
   .side-head .brand-name { font-size: 14.5px; font-weight: 700; letter-spacing: .2px; }
   .side-head .brand-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
   .btn-new {
-    margin: 6px 14px 12px; padding: 10px 13px; border: none; border-radius: 11px;
-    background: var(--brand-grad); color: #fff; font-size: 13.5px; font-weight: 600;
+    margin: 4px 12px 9px; padding: 8px 12px; border: none; border-radius: 10px;
+    background: var(--brand-grad); color: #fff; font-size: 13px; font-weight: 600;
     cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px;
     box-shadow: 0 4px 14px rgba(185, 106, 36, .24), inset 0 1px 0 rgba(255, 255, 255, .26);
     transition: transform .18s var(--ease), box-shadow .18s var(--ease);
@@ -178,6 +178,8 @@
     padding: 8px 18px 6px; font-size: 11px; font-weight: 700; color: var(--muted);
     letter-spacing: .6px; text-transform: uppercase;
   }
+  /* 资料库标题行：压缩上下留白 */
+  .side-label.up-head { padding-top: 4px; padding-bottom: 4px; }
   .conv-list { flex: 1; overflow-y: auto; padding: 0 10px 10px; }
   /* 分组标签要与会话项左对齐：.conv-list 自带 10px 内边距，这里补成同样的 10px */
   .conv-list .side-label { padding-left: 10px; padding-right: 10px; }
@@ -535,19 +537,19 @@
   .up-count { font-weight: 500; color: var(--accent); margin-left: 4px; }
 
   /* 上传行：按钮与归属开关并排，省掉原来两行提示占的高度 */
-  .upload-box { margin: 0 12px 8px; }
+  .upload-box { margin: 0 12px 6px; }
   .up-row { display: flex; align-items: stretch; gap: 6px; }
   .btn-upload { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center;
-    gap: 6px; padding: 8px; border: 1px dashed var(--line); background: var(--panel);
-    color: var(--text-2); border-radius: 10px; cursor: pointer; font-size: 13px;
+    gap: 6px; padding: 6px 8px; border: 1px dashed var(--line); background: var(--panel);
+    color: var(--text-2); border-radius: 9px; cursor: pointer; font-size: 12.5px;
     transition: border-color .15s, color .15s, background .15s; font-family: inherit; }
   .btn-upload:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
   .upload-box.drag .btn-upload { border-color: var(--accent); border-style: solid; color: var(--accent);
     background: var(--accent-soft); }
 
   /* 归属开关：勾上＝长期入库（默认），不勾＝临时、服务重启即清 */
-  .up-scope { flex: none; width: 58px; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; border: 1px solid var(--temp-line); border-radius: 10px;
+  .up-scope { flex: none; width: 52px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; border: 1px solid var(--temp-line); border-radius: 9px;
     background: var(--temp-bg); color: var(--temp); cursor: pointer; user-select: none;
     text-align: center; line-height: 1.35; transition: border-color .15s, color .15s, background .15s; }
   .up-scope input { display: none; }
@@ -556,20 +558,21 @@
   .up-scope:hover { border-color: currentColor; }
   .up-scope.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 
-  .up-tip { font-size: 10.5px; color: var(--muted); margin: 6px 12px 8px; line-height: 1.55; }
+  .up-tip { font-size: 10.5px; color: var(--muted); margin: 4px 12px 6px; line-height: 1.5; }
 
   /* 分组列表 */
-  .up-list { display: flex; flex-direction: column; padding: 0 8px 4px; max-height: 34vh; overflow-y: auto; }
+  /* 资料列表上限收紧：原先 34vh 会把历史记录挤到只剩 200 多 px，降到 22vh 后历史区多出约 90px */
+  .up-list { display: flex; flex-direction: column; padding: 0 8px 2px; max-height: 22vh; overflow-y: auto; }
   .up-group { margin-bottom: 5px; }
   .up-group:last-child { margin-bottom: 0; }
-  .up-group-head { display: flex; align-items: center; gap: 4px; padding: 5px 4px 3px 8px;
+  .up-group-head { display: flex; align-items: center; gap: 4px; padding: 3px 4px 2px 8px;
     font-size: 10.5px; color: var(--muted); }
   .up-group-head .g-name { font-weight: 600; }
   .up-group-head .g-note { font-size: 9.5px; opacity: .68; }
   .up-group-head .g-n { font-size: 9.5px; opacity: .75; }
   .up-group.temp .up-group-head .g-name { color: var(--temp); }
 
-  .up-item { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 9px;
+  .up-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px;
     cursor: pointer; font-size: 12.5px; color: var(--text-2); transition: background .12s; }
   .up-item:hover { background: var(--side-hover); }
   .up-item.active { background: var(--side-active); color: var(--accent); font-weight: 500; }
@@ -597,8 +600,8 @@
   /* 组标题行的「清空」与筛选框 */
   .side-label.up-head { display: flex; align-items: center; gap: 4px; }
   /* 历史记录单独成块：与上方资料库之间用一条分隔线切开，两块不再糊在一起 */
-  .conv-head { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 2px; }
-  .conv-head .side-label { padding: 6px 18px 5px; }
+  .conv-head { border-top: 1px solid var(--line); margin-top: 7px; padding-top: 1px; }
+  .conv-head .side-label { padding: 5px 18px 4px; }
   .conv-search { margin: 0 12px 4px; }
   .conv-search input { width: 100%; box-sizing: border-box; padding: 6px 10px; font-size: 12px;
     border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text);
