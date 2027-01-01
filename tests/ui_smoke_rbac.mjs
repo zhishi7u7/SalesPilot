@@ -177,10 +177,21 @@ console.log('\n[3] 回答模式记忆 / 请求携带 / 纯文本复制 / 引用�
   const scriptBtn = $$('#answerModes button').find(b => b.dataset.mode === 'script');
   click(window, scriptBtn);
   check('切换到话术后高亮', scriptBtn.classList.contains('active') && $$('#answerModes button.active').length === 1);
+  check('切换后对话区冒出一行模式提示', $$('#chat .mode-tip').length === 1
+    && $('#chat .mode-tip').textContent.includes('已切换为') && $('#chat .mode-tip').textContent.includes('话术'),
+    $('#chat .mode-tip') ? $('#chat .mode-tip').textContent : '(无)');
+  const detailBtn = $$('#answerModes button').find(b => b.dataset.mode === 'detailed');
+  click(window, detailBtn);
+  check('再切到详细：提示同步更新且只保留一条', $$('#chat .mode-tip').length === 1
+    && $('#chat .mode-tip').textContent.includes('详细'));
+  click(window, scriptBtn);
+  check('切回话术后提示回到话术', $$('#chat .mode-tip').length === 1
+    && $('#chat .mode-tip').textContent.includes('话术'));
   check('回答模式写入 localStorage', window.localStorage.getItem('sp-answer-mode') === 'script');
   setVal(window, $('#query'), 'ES9 续航多少？');
   click(window, $('#send'));
   await tick(250);
+  check('发送消息后模式提示已清除', $$('#chat .mode-tip').length === 0);
   const chatCall = state.calls.find(c => c.url === '/api/chat');
   check('聊天请求携带 answer_mode=script', chatCall && chatCall.body.answer_mode === 'script');
   check('回答渲染出引用角标 sup.cite', $$('#chat sup.cite').length >= 1);

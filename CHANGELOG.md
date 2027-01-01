@@ -11,6 +11,7 @@
 - `Dockerfile` + `docker-compose.yml` + `.dockerignore`：容器化部署（默认 BM25 通道不下载模型，数据走 volume）。
 - `scripts/build_architecture_svg.py`：架构图改为脚本生成（改架构改代码，不手改 SVG）。
 - `scripts/presentation/`：项目汇报 PPT 生成与版面体检工具从 `scripts/` 隔离到独立子目录，明确标注为演示用、非运行依赖。
+- 切换回答模式（简短 / 话术 / 详细）时，对话流中会出现一行提示说明该模式已生效，约 2 秒后自动淡出。
 
 ### Removed
 - `eval/run_eval.py`、`eval/rescore.py`：v1/v2 历史评测脚本。**它们会真实调用 LLM**，留在仓库里容易被误跑白烧额度，且与当前 v3/v4 流程不兼容；v1/v2 的评测集与结果产物仍保留作演进留痕。

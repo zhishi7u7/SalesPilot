@@ -262,6 +262,19 @@
   /* ============ 消息区 ============ */
   #chat { flex: 1; overflow-y: auto; padding: 22px 0 12px; }
   .msg, .welcome, .loading { width: min(842px, 100%); margin: 0 auto; padding: 0 26px; }
+  /* 回答模式切换提示：在对话流里冒一行，2 秒多后自动淡出 */
+  .mode-tip {
+    width: min(842px, 100%); margin: 0 auto 14px; padding: 0 26px;
+    text-align: center; animation: fadeIn .2s var(--ease) both;
+    transition: opacity .32s var(--ease);
+  }
+  .mode-tip .mt-in {
+    display: inline-block; padding: 4px 13px; border: 1px dashed var(--line);
+    border-radius: 999px; background: var(--panel);
+    font-size: 12px; line-height: 1.6; color: var(--muted);
+  }
+  .mode-tip .mt-in b { color: var(--accent); font-weight: 650; }
+  .mode-tip.out { opacity: 0; }
   .msg { display: flex; gap: 11px; margin-bottom: 22px; align-items: flex-start; animation: msgIn .34s var(--ease) both; }
   .msg.user { flex-direction: row-reverse; }
   .avatar {
@@ -455,7 +468,7 @@
     .cards { grid-template-columns: 1fr; }
     /* 窄屏/触屏没有 hover，重命名与删除必须常显，否则根本点不到 */
     .ci-actions { display: flex; }
-    .msg, .welcome, .loading, .composer-inner { padding: 0 16px; }
+    .msg, .welcome, .loading, .mode-tip, .composer-inner { padding: 0 16px; }
     .topbar { padding: 0 12px; gap: 9px; }
   }
 
@@ -1096,6 +1109,13 @@
     { icon: ICON.book, t: '配置差异',      d: '顶配 Ultra 版比入门版多了哪些配置？' },
     { icon: ICON.spark,t: '销售话术',      d: '客户担心电池安全，还想了解最新的家庭购车补贴，我该怎么沟通？' }
   ];
+
+  // 回答模式切换提示文案（与按钮的 title 保持一致）
+  const ANSWER_MODE_TIPS = {
+    concise:  { label: '简短', desc: '结论先行，3-5 句，适合直接发客户' },
+    script:   { label: '话术', desc: '可直接对客户说的口语话术' },
+    detailed: { label: '详细', desc: '带标题、表格、引用编号的详细版' }
+  };
 
   /* ---------------- DOM ---------------- */
   const $ = s => document.querySelector(s);
@@ -1905,8 +1925,29 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
     chat.appendChild(wrap);
   }
   function clearWelcome() {
-    const w = chat.querySelector('.welcome');
-    if (w) w.remove();
+    // 欢迎页与残留的模式提示一起清掉，避免它们留在新消息上方
+    chat.querySelectorAll('.welcome, .mode-tip').forEach(n => n.remove());
+  }
+
+  // 切换回答模式时在对话流里冒一行提示（约 2.4 秒后自动淡出），确认模式已生效。
+  // 连续切换只保留最新一条，不堆叠。
+  let modeTipTimer = 0;
+  function showModeTip(mode, changed) {
+    const m = ANSWER_MODE_TIPS[mode];
+    if (!m) return;
+    clearTimeout(modeTipTimer);
+    const old = chat.querySelector('.mode-tip');
+    if (old) old.remove();
+    const tip = document.createElement('div');
+    tip.className = 'mode-tip';
+    tip.setAttribute('role', 'status');
+    tip.innerHTML = `<span class="mt-in">${changed ? '已切换为' : '当前已是'}「<b>${m.label}</b>」模式 · ${escapeHtml(m.desc)}</span>`;
+    chat.appendChild(tip);
+    scrollBottom();
+    modeTipTimer = setTimeout(() => {
+      tip.classList.add('out');
+      setTimeout(() => tip.remove(), 340);
+    }, 2400);
   }
 
   /* ---------------- 消息渲染 ---------------- */
@@ -2764,9 +2805,11 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
       modeButtons.forEach(b => b.classList.toggle('active', b.dataset.mode === state.answerMode));
     }
     modeButtons.forEach(b => b.addEventListener('click', () => {
+      const changed = state.answerMode !== b.dataset.mode;
       state.answerMode = b.dataset.mode;
       syncAnswerModes();
       try { localStorage.setItem('sp-answer-mode', state.answerMode); } catch (e) {}
+      showModeTip(state.answerMode, changed);
     }));
     syncAnswerModes();
 
