@@ -216,22 +216,25 @@
     background: var(--panel); border: 1.5px solid var(--accent); border-radius: 7px;
     padding: 3px 7px; outline: none;
   }
-  /* 左下角状态区：单行紧凑状态条。原先 4 个 pill 在 274px 侧栏里会折成 3 行、占掉约 90px，
-     现在压成一行：左侧模型名（过长省略）+ 右侧 3 个状态图标（悬停看说明）。 */
+  /* 左下角状态区：两行紧凑状态条。原先 4 个 pill 在 274px 侧栏里会折成 3 行、占掉约 90px。
+     现在第一行模型名（过长省略），第二行三个「图标 + 文字」状态标签：
+     图标说明含义、文字点名功能，不靠用户猜图标。 */
   .side-foot {
-    border-top: 1px solid var(--line); padding: 7px 12px 8px;
-    display: flex; align-items: center; gap: 8px; min-width: 0;
+    border-top: 1px solid var(--line); padding: 8px 12px 9px;
+    display: flex; flex-direction: column; gap: 5px; min-width: 0;
   }
-  .sf-model { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .sf-model { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); min-width: 0; }
   .sf-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sf-flags { flex: none; display: flex; align-items: center; gap: 4px; }
+  .sf-flags { display: flex; align-items: center; gap: 4px; }
   .sf-flag {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 21px; height: 21px; border-radius: 6px; color: var(--muted);
-    background: var(--panel-2); border: 1px solid var(--line-soft);
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 7px 2px 6px; border-radius: 7px; font-size: 10.5px; line-height: 1.5;
+    color: var(--muted); background: var(--panel-2); border: 1px solid var(--line-soft);
+    white-space: nowrap;
   }
   .sf-flag.on { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
-  .sf-flag.off { opacity: .5; }
+  .sf-flag.off { opacity: .62; }
+  .sf-flag svg { flex: none; }
   .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
   .dot.on { flex: none; }
   .dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(43, 122, 86, .16); animation: breathe 3.2s ease-in-out infinite; }
@@ -556,13 +559,13 @@
   .up-tip { font-size: 10.5px; color: var(--muted); margin: 6px 12px 8px; line-height: 1.55; }
 
   /* 分组列表 */
-  .up-list { display: flex; flex-direction: column; padding: 0 8px; max-height: 34vh; overflow-y: auto; }
+  .up-list { display: flex; flex-direction: column; padding: 0 8px 4px; max-height: 34vh; overflow-y: auto; }
   .up-group { margin-bottom: 5px; }
   .up-group:last-child { margin-bottom: 0; }
   .up-group-head { display: flex; align-items: center; gap: 4px; padding: 5px 4px 3px 8px;
     font-size: 10.5px; color: var(--muted); }
   .up-group-head .g-name { font-weight: 600; }
-  .up-group-head .g-note { font-size: 9.5px; opacity: .85; }
+  .up-group-head .g-note { font-size: 9.5px; opacity: .68; }
   .up-group-head .g-n { font-size: 9.5px; opacity: .75; }
   .up-group.temp .up-group-head .g-name { color: var(--temp); }
 
@@ -593,6 +596,14 @@
 
   /* 组标题行的「清空」与筛选框 */
   .side-label.up-head { display: flex; align-items: center; gap: 4px; }
+  /* 历史记录单独成块：与上方资料库之间用一条分隔线切开，两块不再糊在一起 */
+  .conv-head { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 2px; }
+  .conv-head .side-label { padding: 6px 18px 5px; }
+  .conv-search { margin: 0 12px 4px; }
+  .conv-search input { width: 100%; box-sizing: border-box; padding: 6px 10px; font-size: 12px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text);
+    font-family: inherit; outline: none; transition: border-color .15s, box-shadow .15s; }
+  .conv-search input:focus { border-color: var(--accent); box-shadow: var(--ring); }
   .up-clear { margin-left: auto; border: none; background: none; color: var(--muted); cursor: pointer;
     font-size: 10.5px; font-weight: 500; letter-spacing: 0; text-transform: none; padding: 2px 6px;
     border-radius: 5px; font-family: inherit; opacity: 0;
@@ -995,9 +1006,11 @@
     </div>
     <nav class="up-list" id="upList"></nav>
 
-    <div class="side-label">历史记录</div>
-    <div class="up-search" id="convSearchWrap">
-      <input type="search" id="convSearch" placeholder="搜索历史会话…" aria-label="搜索历史会话" autocomplete="off">
+    <div class="conv-head">
+      <div class="side-label">历史记录</div>
+      <div class="conv-search" id="convSearchWrap">
+        <input type="search" id="convSearch" placeholder="搜索历史会话…" aria-label="搜索历史会话" autocomplete="off">
+      </div>
     </div>
     <nav class="conv-list" id="convList"></nav>
 
@@ -2576,9 +2589,9 @@ try { activeDocId = localStorage.getItem('sp-active-doc') || null; } catch (e) {
         `<span class="sf-name">${escapeHtml(h.llm_model || '未配置模型')}</span>` +
       `</span>` +
       `<span class="sf-flags">` +
-        `<span class="sf-flag ${h.web_search ? 'on' : 'off'}" title="${escapeHtml(webLabel)}" aria-label="${escapeHtml(webLabel)}">${ICON.globe}</span>` +
-        `<span class="sf-flag on" title="检索通道：${escapeHtml(embedLabel)}" aria-label="检索通道：${escapeHtml(embedLabel)}">${ICON.layers}</span>` +
-        `<span class="sf-flag ${h.auth_enabled === false ? 'off' : 'on'}" title="${escapeHtml(authLabel)}" aria-label="${escapeHtml(authLabel)}">${ICON.shield}</span>` +
+        `<span class="sf-flag ${h.web_search ? 'on' : 'off'}" title="${escapeHtml(webLabel)}">${ICON.globe}联网</span>` +
+        `<span class="sf-flag on" title="检索通道：${escapeHtml(embedLabel)}">${ICON.layers}${h.embed_provider === 'local' ? '向量' : 'BM25'}</span>` +
+        `<span class="sf-flag ${h.auth_enabled === false ? 'off' : 'on'}" title="${escapeHtml(authLabel)}">${ICON.shield}${h.auth_enabled === false ? '免登录' : '隔离'}</span>` +
       `</span>`;
     // 首屏是用默认品牌名渲染的欢迎页，拿到真实品牌后重渲染一次
     if (!state.currentId && chat.querySelector('.welcome')) { chat.innerHTML = ''; renderWelcome(); }

@@ -178,12 +178,23 @@ console.log('\n[1] 初始加载与侧边栏渲染');
   check('欢迎页已渲染（含 4 张建议卡片）', $$(doc, '.welcome .card').length === 4);
   // 左下角状态区必须是单行紧凑条，不能像以前那样折成 3 行占掉侧栏高度
   const foot = $(doc, '#sideFoot');
-  check('状态区渲染为单行模型名 + 3 个状态图标',
+  check('状态区渲染为模型名 + 3 个状态标签',
     !!foot && foot.querySelectorAll('.sf-name').length === 1 && foot.querySelectorAll('.sf-flag').length === 3,
     foot ? foot.innerHTML.slice(0, 80) : '(无)');
   check('状态区不再使用折行 pill', $$(doc, '#sideFoot .pill').length === 0);
-  check('状态图标带说明（title/aria-label）',
-    $$(doc, '#sideFoot .sf-flag').every(el => !!el.getAttribute('title') && !!el.getAttribute('aria-label')));
+  check('状态标签带说明（title）',
+    $$(doc, '#sideFoot .sf-flag').every(el => !!el.getAttribute('title')));
+  // 见名知意：每个状态标签必须有文字，不能只剩一个看不懂的图标
+  const flagTexts = $$(doc, '#sideFoot .sf-flag').map(el => el.textContent.trim());
+  check('状态标签有文字（联网 / 检索通道 / 隔离）',
+    flagTexts.join(' ').includes('联网') && flagTexts.join(' ').includes('隔离')
+    && flagTexts.some(t => t.includes('BM25') || t.includes('向量')),
+    flagTexts.join(' | '));
+  // 资料库与历史记录要有明确分区（分隔线），两块不糊在一起
+  const convHead = $(doc, '.conv-head');
+  const convHeadRule = /\.conv-head\s*\{[^}]*border-top/.test(HTML);
+  check('历史记录区独立成块且带分隔线',
+    !!convHead && !!convHead.querySelector('.side-label') && !!convHead.querySelector('.conv-search') && convHeadRule);
   check('无 alert', alerts.length === 0, alerts.join(' | '));
   check('无渲染错误', errors.length === 0, errors.join(' | '));
 }
