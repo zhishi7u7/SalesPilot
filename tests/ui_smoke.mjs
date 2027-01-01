@@ -176,6 +176,14 @@ console.log('\n[1] 初始加载与侧边栏渲染');
   check('次要行含"2 条消息"', ($(doc, '.ci-sub') || {}).textContent?.includes('2 条消息'));
   check('分组标签为"今天"', $$(doc, '.conv-list .side-label').some(e => e.textContent === '今天'));
   check('欢迎页已渲染（含 4 张建议卡片）', $$(doc, '.welcome .card').length === 4);
+  // 左下角状态区必须是单行紧凑条，不能像以前那样折成 3 行占掉侧栏高度
+  const foot = $(doc, '#sideFoot');
+  check('状态区渲染为单行模型名 + 3 个状态图标',
+    !!foot && foot.querySelectorAll('.sf-name').length === 1 && foot.querySelectorAll('.sf-flag').length === 3,
+    foot ? foot.innerHTML.slice(0, 80) : '(无)');
+  check('状态区不再使用折行 pill', $$(doc, '#sideFoot .pill').length === 0);
+  check('状态图标带说明（title/aria-label）',
+    $$(doc, '#sideFoot .sf-flag').every(el => !!el.getAttribute('title') && !!el.getAttribute('aria-label')));
   check('无 alert', alerts.length === 0, alerts.join(' | '));
   check('无渲染错误', errors.length === 0, errors.join(' | '));
 }
